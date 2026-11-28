@@ -84,11 +84,11 @@ async function checkMemoryAndWarning(browser,viewport){
     assert.equal(await page.evaluate(()=>JSON.stringify([state,saves,Object.entries(localStorage).sort()])),saved);
     for(const [label,activity] of [['저택에서 쉰다','rest'],['예정대로 진행한다','study']]){
       await page.evaluate(()=>{
-        state=initial();state.phase="plan";state.stress=72;state.plan=["study","rest","inquiry"];
+        state=initial();state.phase="plan";state.hp=36;state.stress=72;state.plan=["study","rest","inquiry"];
         state.visit="none";tab="plan";execute();
       });
       const dialogue=page.locator('#conversation > .dialogue');
-      assert.match(await dialogue.innerText(),/같은 줄/);
+      assert.match(await dialogue.innerText(),/몸져누우실까/);
       assert.equal(await choices.count(),0);
       await dialogue.getByRole('button',{name:'다음 대사'}).click();
       assert.match(await dialogue.innerText(),/상순.*서재 수업/);
@@ -97,6 +97,18 @@ async function checkMemoryAndWarning(browser,viewport){
       assert.deepEqual(await page.evaluate(()=>[state.phase,state.sequence.activity,...state.plan]),
         ['scene',activity,activity,'rest','inquiry']);
     }
+    // Resume a save taken during the former flat stress warning.
+    await page.evaluate(()=>{
+      state=initial();state.phase="plan";state.hp=76;state.stress=90;state.plan=["study","rest","inquiry"];
+      state.visit="none";tab="plan";execute();
+    });
+    assert.deepEqual(await page.evaluate(()=>[state.phase,state.sequence.activity,Boolean(state.ill)]),['scene','study',false]);
+    await page.evaluate(()=>{
+      state=initial();state.phase="slotEvent";state.pending="discipline";state.termPage=1;state.stress=72;
+      state.plan=["study","rest","inquiry"];state.sequence={index:0};tab="plan";render(true);
+    });
+    assert.deepEqual(await page.evaluate(()=>[state.phase,state.pending,state.counts.study,Boolean(state.ill)]),
+      ['scene',null,1,false]);
   }finally{await page.close();}
 }
 async function checkNotebook(page){

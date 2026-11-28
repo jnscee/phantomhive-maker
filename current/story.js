@@ -163,10 +163,10 @@ function initialEvents(){
    ]},
   {id:"discipline",title:"일정 과부하",speaker:"세바스찬",beforeSlot:true,
    lines:[
-     ["세바스찬","도련님, 오늘은 같은 줄을 세 번이나 읽으셨습니다. 다음 일정에는 쉴 시간도 조금 남겨 두시지요."],
+     ["세바스찬","도련님, 안색이 좋지 않으십니다. 다음 일정까지 소화하시면 몸져누우실까 염려됩니다."],
      ["세바스찬","{slot}에는 「{activity}」 일정이 있습니다. 이번에는 저택에서 쉬시겠습니까?"]
    ],
-   sees:s=>s.stress>=55,
+   sees:nextActivityCausesIllness,
    choices:[
      choice("저택에서 쉰다","이번 일정을 저택 휴식으로 변경",restInsteadOfLesson),
      choice("예정대로 진행한다","예정된 일정 유지",()=>{})

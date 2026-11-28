@@ -1437,8 +1437,8 @@ console.log("PASS interactive visit and return-visit replays, historical choices
 
 // The warning interrupts the coming slot before tuition or activity gains are applied.
 for(const option of [0,1]){
-  setup('state.plan=["study","etiquette","inquiry"];state.visit="none";state.stress=55;execute()');
-  assertOk('state.phase==="slotEvent"&&state.pending==="discipline"&&state.fund===500&&state.stress===55&&!state.counts.study');
+  setup('state.plan=["study","etiquette","inquiry"];state.visit="none";state.hp=36;state.stress=72;execute()');
+  assertOk('state.phase==="slotEvent"&&state.pending==="discipline"&&state.fund===500&&state.stress===72&&!state.counts.study');
   run('choose(0);state=normalizeSave(saves.auto)');
   assertOk('state.pending==="discipline"&&state.events.length===0');
   run('handleAction("term-next:0");state=normalizeSave(saves.auto)');
@@ -1449,16 +1449,31 @@ for(const option of [0,1]){
   assertOk('state.phase==="scene"&&state.sequence.activity===overloadActivity&&state.counts[overloadActivity]===1');
   assertOk('state.plan.join()=== [overloadActivity,"etiquette","inquiry"].join()&&state.past.at(-1).plan.join()===state.plan.join()');
   assertOk('state.fund===500-courseTuition(state,overloadActivity)&&state.sequence.trainingPaid===courseTuition(state,overloadActivity)');
-  assertOk('state.events.filter(entry=>entry.id==="discipline"&&entry.slot===0).length===1&&state.sequence.before["스트레스"]===55');
-  assertOk(option?'state.stress>=55':'state.stress<55');
+  assertOk('state.events.filter(entry=>entry.id==="discipline"&&entry.slot===0).length===1&&state.sequence.before["스트레스"]===72');
+  assert.equal(Boolean(run('state.ill')),Boolean(option));
   run('state=normalizeSave(saves.auto);state.stress=75;continueSequence()');
-  assertOk('state.phase==="scene"&&state.sequence.index===1&&state.sequence.activity==="etiquette"');
+  assertOk('state.phase==="scene"&&state.sequence.index===1');
+  assert.equal(run('state.sequence.activity'),option?'recovery':'etiquette');
 }
-setup('state.plan=["study","etiquette","inquiry"];state.visit="none";state.stress=54;execute()');
-assertOk('state.phase==="scene"&&state.stress>=55');
+setup('state.plan=["study","etiquette","inquiry"];state.visit="none";state.hp=42;state.stress=63;execute()');
+assertOk('state.phase==="scene"&&!state.ill&&state.sequence.index===0');
 run('continueSequence();handleAction("term-next:0");choose(0)');
 assertOk('state.plan.join()==="study,rest,inquiry"&&state.events.at(-1).slot===1&&state.counts.study===1&&state.counts.rest===1');
-setup('state.month=state.planMonth=2;state.flags.discipline=true;state.events=[{id:"discipline",month:1,slot:2,index:1}];state.stress=65;state.plan=["study","rest","rest"];state.visit="none";execute()');
+// Identical stress can be safe or dangerous depending on the activity and Ciel's condition.
+for(const [hp,stress,id,weather,expected] of [
+  [76,90,"study",null,false], [30,25,"study",null,false],
+  [36,72,"study",null,true], [36,72,"reading",null,false],
+  [43,68,"riding",null,false], [43,68,"riding","heat",true]
+]){
+  Object.assign(ctx,{currentHp:hp,currentStress:stress,scheduled:id,slotWeather:weather});
+  setup('state.hp=currentHp;state.stress=currentStress;state.weather=slotWeather;state.plan=[scheduled,"study","rest"];state.sequence={index:0}');
+  const before=run('JSON.stringify(state)');
+  assert.equal(run('nextActivityCausesIllness(state)'),expected,[hp,stress,id,weather].join());
+  assert.equal(run('JSON.stringify(state)'),before,'Forecast must not alter the live campaign');
+  run('state.sequence.overloadReviewed=true;enterSlot()');
+  assert.equal(Boolean(run('state.ill')),expected,'Forecast must match playing the slot');
+}
+setup('state.month=state.planMonth=2;state.flags.discipline=true;state.events=[{id:"discipline",month:1,slot:2,index:1}];state.hp=36;state.stress=72;state.plan=["study","rest","rest"];state.visit="none";execute()');
 assertOk('state.pending==="discipline"&&state.phase==="slotEvent"');
 setup('state.plan=["rest","rest","rest"];state.visit="none";state.stress=75;execute()');
 assertOk('state.phase==="scene"&&state.sequence.activity==="rest"&&!state.pending');

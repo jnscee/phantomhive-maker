@@ -183,7 +183,7 @@ function enterSlot(){
   const seq=state.sequence,planned=state.plan[seq.index];
   updateIllness(state);
   const warning=events.find(event=>event.beforeSlot);
-  if(!state.ill&&planned!=="rest"&&planned!=="recovery"&&!seq.overloadReviewed&&warning.sees(state)){
+  if(!seq.overloadReviewed&&warning.sees(state)){
     delete state.termPage;
     state.pending=warning.id;state.phase="slotEvent";tab="plan";persist();render(true);return;
   }

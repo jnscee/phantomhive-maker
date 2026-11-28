@@ -626,6 +626,14 @@ function applyActivity(run,id,grade=lessonResult(run,id,run.sequence?.index??0),
   updateIllness(run);
   return changes;
 }
+function nextActivityCausesIllness(run){
+  const slot=run.sequence?.index;
+  const id=run.plan[slot];
+  if(run.ill||!actions[id]||id==="rest"||id==="recovery")return false;
+  const projected={...run,stats:{...run.stats}};
+  applyActivity(projected,id,lessonResult(projected,id,slot));
+  return Boolean(projected.ill);
+}
 function applyEstateTraining(run){
   const cooperation=Object.entries(run.jobs).some(([p,room])=>servants[p]?.job===room&&run.people[p]?.toward>=5);
   if(cooperation)run.motivation=cap(run.motivation+2);
@@ -1530,6 +1538,10 @@ function greetCiel(){
   remarkTimeout=setTimeout(()=>{bubble.textContent="";},3000);
 }
 function render(focus=false,playbackOffset=0){
+  // Older saves may be paused at a warning that used only the current stress level.
+  if(tab==="plan"&&state.phase==="slotEvent"&&state.pending==="discipline"&&!nextActivityCausesIllness(state)){
+    state.pending=null;delete state.termPage;enterSlot();return;
+  }
   if(tab==="plan"&&state.phase==="guide"&&!tourSession){showGuidePage(savedGuideStep(state));return;}
   if(state.phase==="vow"&&tab==="plan"){beginFinale(cielEndingId(state.stats.의지,qualifies(),state.motivation));return;}
   if($("scene").dataset.artOnly==="true")setArtOnly($("scene"),false);
