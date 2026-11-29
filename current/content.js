@@ -35,9 +35,7 @@ const actors = {
   "cupUp": "assets/ciel-cupUp.png",
   "cupDown": "assets/ciel-cupDown.png",
   "penUp": "assets/ciel-penUp.png",
-  "penDown": "assets/ciel-penDown.png",
-  "waltz1": "assets/ciel-waltz1.png",
-  "waltz2": "assets/ciel-waltz2.png"
+  "penDown": "assets/ciel-penDown.png"
 };
 
 // A common four-frame cycle keeps the props and silhouette unique to each activity.

@@ -1232,7 +1232,16 @@ function setStatusDrawer(open,focus=false){
 document.addEventListener("pointerdown",event=>{
   if(!$("status-drawer").hidden&&!event.target.closest("#status-drawer,#system-status,#system-back"))setStatusDrawer(false);
 });
-const businessArt={"estate": "assets/map-estate.png", "design2": "assets/map-design2.png", "library2": "assets/map-library2.png", "parlor2": "assets/map-parlor2.png", "designer": "assets/map-designer.png", "cart-candy": "assets/map-cart-candy.png", "kitchen3": "assets/map-kitchen3.png", "store2": "assets/map-store2.png", "maker": "assets/map-maker.png", "cart-sweets": "assets/map-cart-sweets.png", "cart-hamper": "assets/map-cart-hamper.png", "parlor3": "assets/map-parlor3.png", "cart-toys": "assets/map-cart-toys.png", "clerk": "assets/map-clerk.png", "works2": "assets/map-works2.png", "store3": "assets/map-store3.png", "kitchen2": "assets/map-kitchen2.png", "library3": "assets/map-library3.png", "cart-plush": "assets/map-cart-plush.png", "design3": "assets/map-design3.png", "works3": "assets/map-works3.png", "company": "assets/map-company.png", "steward": "assets/map-steward.png", "cart-game": "assets/map-cart-game.png"};
+const businessArt={
+  "estate": "assets/map-estate.png",
+  "company": "assets/map-company.png",
+  "cart-toys": "assets/map-cart-toys.png",
+  "cart-plush": "assets/map-cart-plush.png",
+  "cart-game": "assets/map-cart-game.png",
+  "cart-candy": "assets/map-cart-candy.png",
+  "cart-sweets": "assets/map-cart-sweets.png",
+  "cart-hamper": "assets/map-cart-hamper.png"
+};
 const departments = {
   design:{name:"개발실",cost:65,benefit:"단계마다 도안 수익 +£1 · 개발비 할인"},
   works:{name:"제작실",cost:75,benefit:"단계마다 개당 원가 최대 £1 절감"},

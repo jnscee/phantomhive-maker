@@ -40,7 +40,7 @@ function coverPanel() {
 }
 
 const cgTitles={
-  seal:"계약의 인장",fire:"불타는 저택",ring:"가문의 반지",hillside:"동트기 전",manor:"겨울 아침",lesson:"첫 수업",
+  seal:"계약의 인장",fire:"불타는 저택",ring:"가문의 반지",manor:"겨울 아침",lesson:"첫 수업",
   "royal-letter":"여왕의 봉서","royal-dress":"알현복","royal-investiture":"서훈식",
   "royal-doorway":"식장의 문턱","royal-gallery":"햇살이 드는 회랑","royal-reply":"창가의 대답",
   "royal-monologue":"집사의 독백","royal-oath":"마지막 명령"
