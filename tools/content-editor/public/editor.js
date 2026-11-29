@@ -341,9 +341,12 @@ function lineStage(group,field) {
     let bg=(cg&&data.inventory.ending[cg])||(storyRoom&&"assets/room-"+storyRoom+".webp")
       ||(art&&value(art)&&getAsset(art,value(art)))||(room&&getAsset(room,value(room)));
     if(!cue.cg&&openingArt==="cell")bg=data.inventory.ending.black;
-    if(!cue.cg&&openingArt==="ring"&&index>=5)bg="assets/prologue/hillside.webp";
+    if(!cue.cg&&openingArt==="seal"&&index===7)bg="assets/prologue/eye.webp";
+    const ringShadows=!cue.cg&&openingArt==="ring"&&index>=5&&index<=8;
+    frame.dataset.ringShadows=String(ringShadows);
     const base=cast?value(cast):single?[value(single)].filter(Boolean):[];
     let actors=[cue.left||cue.standing,cue.right];
+    if(ringShadows)actors=[cue.left||"seb",cue.right||"ciel"];
     if(scene?.handoff)actors=[cue.left||"tanaka",cue.right||"seb"];
     if(storyRoom&&!cue.left&&!cue.right)actors=[name==="세바스찬"?"seb":null,name==="시엘"?"ciel":null];
     if(!actors.some(Boolean)&&base.length){

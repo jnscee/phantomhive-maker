@@ -173,3 +173,15 @@
 @media (orientation:portrait) {
   #scene #opening-cast > .cast { bottom:24%; }
 }
+
+#overture[data-ring-shadows=true] #opening-picture {
+  filter:blur(4px) brightness(.73);
+  transform:scale(1.025);
+}
+#scene #overture[data-ring-shadows=true] #opening-cast > .cast {
+  filter:brightness(0);
+  mask-image:linear-gradient(to bottom,#000 48%,rgba(0,0,0,.8) 94%);
+  --portrait-halo:none;
+}
+#scene #overture[data-ring-shadows=true] #opening-cast > .cast-left {left:24%}
+#scene #overture[data-ring-shadows=true] #opening-cast > .cast-right {left:76%}

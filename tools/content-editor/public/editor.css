@@ -382,3 +382,9 @@ dialog iframe { display: block; width: 100%; height: min(77dvh, 790px); border: 
 #standing-dialog iframe {position:absolute;top:50%;left:50%;max-width:none;max-height:none;pointer-events:none}
 @media(max-width:1100px){.portrait-work {grid-template-columns:minmax(0,1fr)}.portrait-board {height:360px}}
 @media(max-width:540px){.portrait-board {height:310px}.portrait-selectors output {margin:0}.portrait-crop {grid-template-columns:minmax(70px,32%) minmax(0,1fr)}}
+
+.stage-frame[data-ring-shadows=true] .stage-bg {filter:blur(3px) brightness(.73)}
+.stage-frame[data-ring-shadows=true] :is(.stage-left,.stage-right) {
+  filter:brightness(0);
+  mask-image:linear-gradient(to bottom,#000 48%,rgba(0,0,0,.8) 94%);
+}

@@ -32,7 +32,7 @@ const openingScenes=[
     ["독백","복수가 끝나는 날, 그 영혼은 내 것이 된다."],
     ["독백","백작을 섬기는 집사로서는 하나같이 수고스러울 것 같은 요구들이다."]
   ]},
-  {art:"ring", alt:"그을음이 묻은 시엘의 손바닥 위에 푸른 보석이 박힌 가문의 반지가 놓여 있다.", lines:[
+  {art:"ring", alt:"피가 묻은 시엘의 손바닥 위에 푸른 보석이 박힌 가문의 반지가 놓여 있다.", lines:[
     ["시엘","어딘가에 팬텀하이브 가를 파멸시키려는 자가 있어.",null,{"fx":"fade"}],
     ["시엘","프란시스 고모님이 말씀하셨어. 반격할 기회는 상대가 공격해 왔을 때라고."],
     ["시엘","선대는 승부에서 졌어."],
@@ -143,7 +143,9 @@ function drawOpening(focus=false){
   surface.dataset.establish=String(!signing&&!scene.title&&entry.beat===0&&["fire","manor"].includes(scene.art));
   surface.dataset.signing=String(signing);
   const cue=signing?null:entry.cue;
-  const castCue=scene===openingHandoffScene?{left:"tanaka",right:"seb",...cue}:cue;
+  const ringShadows=scene.art==="ring"&&entry.beat>=5&&entry.beat<=8&&!cue?.cg;
+  surface.dataset.ringShadows=String(ringShadows);
+  const castCue=ringShadows?{left:"seb",right:"ciel",...cue}:scene===openingHandoffScene?{left:"tanaka",right:"seb",...cue}:cue;
   const actors=novelCast(castCue,recruitArtwork(currentCielAge()))??"";
   const cast=$("opening-cast");
   if(cast.innerHTML!==actors)cast.innerHTML=actors;
@@ -159,8 +161,8 @@ function drawOpening(focus=false){
     picture.replaceChildren();
     delete picture.dataset.art;
     delete picture.dataset.source;
-  }else if(scene.art==="ring" && entry.beat>=5 && !cue?.cg){
-    openingArt({art:"hillside",alt:"동트기 전 들판에서 반지를 움켜쥔 시엘이 세바스찬을 올려다본다."});
+  }else if(scene.art==="seal"&&entry.beat===7&&!cue?.cg){
+    openingArt({art:"eye",alt:"시엘의 푸른 오른쪽 눈."});
   }else openingArt(scene,cue?.cg);
   playNovelCue(surface,signing?null:"opening:"+i,cue);
   musicPlayer.sync(trackForView());

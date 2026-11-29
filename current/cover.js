@@ -48,7 +48,7 @@ const cgTitles={
 let albumPicture=null,albumScroll=0;
 function isAlbumCG(source){
   return /^assets\/(prologue|endings)\/[\w-]+\.webp$/.test(source)&&
-    !source.endsWith("/black.webp")&&source!=="assets/endings/royal-gates.webp";
+    source!=="assets/prologue/eye.webp"&&!source.endsWith("/black.webp")&&source!=="assets/endings/royal-gates.webp";
 }
 function rememberCG(source){
   if(tab==="endingMemory"||tab==="scriptMemory"||previewLesson||previewFair||storyDemo||typeof editorPreview!=="undefined"||
@@ -67,7 +67,7 @@ function cgAlbumEntries(endings=endingGalleryEntries()){
     const path="assets/"+group+"/"+id+".webp";
     if(isAlbumCG(path)&&!entries.has(path))entries.set(path,cgTitles[id]||endingLabels[id]?.[0]||id);
   }
-  for(const id of ["seal","fire","ring","hillside","manor","lesson"])add("prologue",id);
+  for(const id of ["seal","fire","ring","manor","lesson"])add("prologue",id);
   for(const [id,scene] of Object.entries(endingScenes)){
     for(const line of scene.lines)add("endings",line[3]?.cg||line[2]||id);
     add("endings",id);
@@ -116,7 +116,7 @@ function restoreCGRecords(){
     if(r.contractFiled||r.openingLine===openingLines.length)rememberCG("assets/prologue/lesson.webp");
     else if(r.openingEdition===2&&r.phase==="contract"){
       openingLines.slice(0,r.openingLine+1).forEach(e=>{
-        if(!e.cue?.cg&&e.scene.art!=="cell")rememberCG(e.scene.art==="ring"&&e.beat>=5?"assets/prologue/hillside.webp":openingImage(e.scene));
+        if(!e.cue?.cg&&e.scene.art!=="cell")rememberCG(openingImage(e.scene));
       });
     }
   }
