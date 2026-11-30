@@ -1480,12 +1480,72 @@ for(const slot of [0,2]){
   ctx.visitSlot=slot;
   run(`{scriptRecords.clear();
     const birthdaySave=albumRun(12,{id:"linenMarks",index:1,month:11},true);
-    Object.assign(birthdaySave,{visitTurn:12,phase:"visit",sequence:{index:visitSlot,visitBefore:{}}});
+    Object.assign(birthdaySave,{visit:"quarters",visitTurn:12,phase:"visit",sequence:{index:visitSlot,visitBefore:{}}});
     birthdaySave.events.push({id:"visitQuartersHem",month:12,source:"visit",index:0});
     saves={auto:birthdaySave};restoreScriptRecords();scriptShelf=makeScriptShelf();}`);
   assert.deepEqual(albumAges(true),[slot===0?10:11]);
   assert.equal(run('scriptShelf.groups.find(g=>g.event.id==="visitQuartersHem").age'),slot===0?10:11);
 }
+// Month-end guesses from previous versions must not survive as a birthday age.
+const ageStoreBefore=new Map(mem);
+run('const seedAlbumKey=record=>{const key=scriptPrefix+JSON.stringify(record);localStorage[key]="1";localStorage.setItem(key,"1");}');
+const resetAgeStore=()=>{
+  run('for(const key of Object.keys(localStorage))if(key.startsWith(scriptPrefix))delete localStorage[key]');
+  mem.clear();for(const [key,value] of ageStoreBefore)mem.set(key,value);
+};
+for(const [month,beforeBirthday,afterBirthday] of [[12,10,11],[24,11,12]]){
+  for(const type of ["slot","gallery","return","cache","wrong-place","pending"]){
+    ctx.birthMonth=month;ctx.lateAge=afterBirthday;ctx.fixture=type;
+    run(`{
+      scriptRecords.clear();
+      const record={kind:fixture==="return"?"echo":"visit",id:"linenMarks",index:0,month:birthMonth,age:lateAge};
+      seedAlbumKey(record);
+      const event={id:"linenMarks",index:0,month:birthMonth,source:"visit"};
+      const run=albumRun(birthMonth+1,event,undefined);
+      if(fixture==="return"){run.events=[];run.visitMemories={linenMarks:{month:birthMonth,index:0}};}
+      if(fixture==="wrong-place"||fixture==="pending"){
+        Object.assign(run,{month:birthMonth,visitTurn:birthMonth,visit:fixture==="wrong-place"?"kitchen":"quarters",
+          phase:"visit",sequence:{index:0,visitBefore:{},visitEvent:fixture==="pending"?"linenMarks":undefined}});
+      }
+      saves=fixture==="cache"?{}:fixture==="gallery"?{growthGallery:{ill:[{entries:[{title:"리넨장 맨 윗칸",month:birthMonth}]}]}}:{auto:run};
+      restoreScriptRecords();scriptShelf=makeScriptShelf();
+    }`);
+    assert.deepEqual(albumAges(type==="return"),[null],type+" in month "+month);
+    assertOk('previousVisitChoices(events.find(e=>e.id==="linenMarks")).has(0)');
+    resetAgeStore();
+  }
+  run(`{
+    scriptRecords.clear();
+    const guessed={kind:"visit",id:"linenMarks",index:0,month:birthMonth,age:lateAge};
+    seedAlbumKey(guessed);
+    const early={id:"linenMarks",index:0,month:birthMonth,source:"visit"};
+    const run=albumRun(birthMonth,early,undefined);
+    Object.assign(run,{visit:"quarters",visitTurn:birthMonth,phase:"visit",sequence:{index:0,visitBefore:{}}});
+    saves={auto:run};
+    const before=JSON.stringify(saves);
+    restoreScriptRecords();scriptShelf=makeScriptShelf();
+    if(before!==JSON.stringify(saves))throw Error("Replay recovery changed a save");
+  }`);
+  assert.deepEqual(albumAges(false),[beforeBirthday]);
+  run(`{
+    saves[1]=albumRun(birthMonth+1,{id:"linenMarks",index:0,month:birthMonth,day:14},undefined);
+    restoreScriptRecords();
+    for(const record of scriptRecords.values()) seedAlbumKey(record);
+    scriptRecords.clear(); // reload using only the album, after deleting the campaign slots
+    saves={};restoreScriptRecords();scriptShelf=makeScriptShelf();
+  }`);
+  assert.deepEqual(albumAges(false),[beforeBirthday,afterBirthday]);
+  resetAgeStore();
+}
+run(`{
+  scriptRecords.clear();saves={};
+  for(const age of [11,12])seedAlbumKey({kind:"visit",id:"linenMarks",index:1,age});
+  restoreScriptRecords();scriptShelf=makeScriptShelf();
+}`);
+assert.deepEqual(albumAges(false),[null]);
+assertOk('previousVisitChoices(events.find(e=>e.id==="linenMarks")).has(1)');
+resetAgeStore();
+
 // A late-loaded old early-December visit must retain the age actually on screen,
 // including when the only remaining evidence is the ending growth gallery.
 setup('state.month=12;state.phase="visit";state.sequence={index:0,visitEvent:"linenMarks"};chooseVisitEvent(1)');

@@ -62,7 +62,8 @@ async function checkVisitReplayAges(browser,viewport){
       // Multiple runs chose the same reply. One old album key has no date.
       for(const age of [12,10,null,11]){
         const record={kind:"visit",id:"visitGardenMorning",index:1};
-        if(age!==null)record.age=age;
+        if(age!==null)Object.assign(record,{age,ageVerified:true});
+        else Object.assign(record,{month:12,age:11}); // v1 end-of-month guess, not an actual recorded age
         localStorage.setItem(scriptPrefix+JSON.stringify(record),"1");
       }
       localStorage.setItem(scriptPrefix+JSON.stringify({kind:"echo",id:"finnyRoseLabel",index:0}),"1");
@@ -125,7 +126,7 @@ async function checkMemoryAndWarning(browser,viewport){
   try{
     await openGame(page);
     const saved=await page.evaluate(()=>{
-      const visit={kind:"visit",id:"visitGardenMorning",index:1,age:11};
+      const visit={kind:"visit",id:"visitGardenMorning",index:1,age:11,ageVerified:true};
       localStorage.setItem(scriptPrefix+JSON.stringify(visit),"1");
       return JSON.stringify([state,saves,Object.entries(localStorage).sort()]);
     });

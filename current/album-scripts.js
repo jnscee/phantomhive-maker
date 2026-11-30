@@ -48,9 +48,30 @@ function loadScriptRecords(byId){
 function isVisitMonth(month){
   return Number.isInteger(month)&&month>=1&&month<=35;
 }
+function visitAgeBetween(first,last){
+  const age=ageAt(first,1);
+  return age===ageAt(last,28)?age:null;
+}
 function visitRecordAge(record){
   if([10,11,12].includes(record.age))return record.age;
-  return isVisitMonth(record.month)?ageAt(record.month,28):null;
+  if(!isVisitMonth(record.month))return null;
+  if(Number.isInteger(record.day)&&record.day>=1&&record.day<=28)return ageAt(record.month,record.day);
+  return visitAgeBetween(record.month,record.month);
+}
+function cachedVisitAge(record){
+  if(record.ageVerified===true)return visitRecordAge(record);
+  if(record.ageVerified===false)return null;
+  if(record.kind==="event")return null; // Archived before visit timing was recorded.
+  // Old cache keys mixed recorded ages with guesses made at the end of the
+  // month. A pre-birthday age could not have come from that guess.
+  if(isVisitMonth(record.month)){
+    const {month,age}=record,stableAge=visitAgeBetween(month,month);
+    return stableAge??(age===ageAt(month,1)?age:null);
+  }
+  if(record.kind==="echo")return [10,11,12].includes(record.age)?record.age:null;
+  // The oldest keys kept only the end-of-month age, not the month. Age 10
+  // cannot be an upward birthday guess within this campaign.
+  return record.age===10?10:null;
 }
 function rememberVisit(kind,event,entry){
   const index=Number.isInteger(entry.index)&&event.choices[entry.index]?entry.index:null;
@@ -58,12 +79,13 @@ function rememberVisit(kind,event,entry){
   if(isVisitMonth(entry.month))record.month=entry.month;
   const age=visitRecordAge(entry);
   if(age!==null)record.age=age;
+  record.ageVerified=age!==null;
   collectScript(record);
 }
-function savedVisitOnScreen(run,month){
+function savedVisitOnScreen(run,month,place){
   const seq=run.sequence;
-  return run.month===month&&run.visitTurn===month&&seq?.visitBefore&&[0,1,2].includes(seq.index)&&
-    (run.phase==="visit"||seq.readingVisitOutcome);
+  return run.month===month&&run.visitTurn===month&&run.visit===place&&seq?.visitBefore&&
+    [0,1,2].includes(seq.index)&&(run.phase==="visit"||seq.readingVisitOutcome);
 }
 function restoreVisitEcho(run,event,memory){
   const source=run.events?.find(entry=>entry.id===event.id);
@@ -71,19 +93,19 @@ function restoreVisitEcho(run,event,memory){
     if(memory&&typeof memory==="object")rememberVisit("echo",event,{...memory,index:memory.index??source?.index});
     return;
   }
-  // An old flag proves a return visit. Its month can lie anywhere after the
-  // original event and through the last visit in this slot.
+  // An old flag proves a return visit, but not which month if several visits
+  // fit between the original event and the last visit in this slot.
   const first=isVisitMonth(source?.month)?source.month+1:1;
   const last=isVisitMonth(run.visitTurn)?run.visitTurn:run.month;
-  let age=null;
+  let age=null,month;
   if(isVisitMonth(last)&&last<=run.month&&first<=last){
-    const latestAge=ageAt(last,28);
-    if(ageAt(first,1)===latestAge)age=latestAge;
-    // A completed visit still on screen pins down the slot within a birthday month.
-    else if(first===last&&savedVisitOnScreen(run,last))
-      age=campaignAge(run);
+    age=visitAgeBetween(first,last);
+    if(first===last){
+      month=last;
+      if(age===null&&savedVisitOnScreen(run,last,visitRecollections[event.id].place))age=campaignAge(run);
+    }
   }
-  rememberVisit("echo",event,{index:source?.index,age});
+  rememberVisit("echo",event,{index:source?.index,month,age});
 }
 function restoreScriptRecords(){
   const byId=new Map(events.map(e=>[e.id,e]));
@@ -100,7 +122,9 @@ function restoreScriptRecords(){
       const fromVisit=event.visitOnly||entry.source==="visit"||choice&&run.log?.some((line,i)=>
         line==="자유행동 · "+visits[event.visitPlace]+" · 교류"&&run.log[i+1]===choice.result);
       if(fromVisit){
-        const onScreen=entry.age==null&&savedVisitOnScreen(run,entry.month);
+        const onScreen=entry.age==null&&entry.day==null&&savedVisitOnScreen(run,entry.month,event.visitPlace)&&
+          !run.sequence.visitEvent&&(!run.sequence.readingVisitOutcome||
+            (run.termOutcome?.id===event.id&&run.termOutcome.index===entry.index));
         rememberVisit("visit",event,onScreen?{...entry,age:campaignAge(run)}:entry);
       }
     }
@@ -139,12 +163,18 @@ function choiceMark(){
 function makeScriptShelf(){
   const byId=new Map(events.map(e=>[e.id,e])),groups=new Map();
   loadScriptRecords(byId);
-  for(const r of scriptRecords.values()){
+  const records=[...scriptRecords.values()].map(r=>({record:r,age:cachedVisitAge(r)}));
+  const occurrence=r=>JSON.stringify([r.id,r.kind==="echo",r.month,r.index??null]);
+  const dated=new Set(records.filter(({record,age})=>age!==null&&isVisitMonth(record.month)).map(({record})=>occurrence(record)));
+  for(const {record:r,age} of records){
     const event=byId.get(r.id);
     if(!event)continue;
     const echo=r.kind==="echo",memory=visitRecollections[event.id];
     if(echo?!memory:!event.visitPlace)continue;
-    const age=visitRecordAge(r),key=[event.id,echo,age].join("/");
+    // A stale guess for this same month and reply must not compete with a
+    // recovered age. Real ages still get separate entries across campaigns.
+    if(age===null&&r.ageVerified!==false&&dated.has(occurrence(r)))continue;
+    const key=[event.id,echo,age].join("/");
     if(groups.has(key))continue;
     const card=visitEncounterCards.find(c=>c.id===event.id);
     const person=echo?servants[memory.person]?.name:card?.npc||castName(event);
@@ -222,7 +252,7 @@ function showScriptReplay(host){
   const liz=person==="엘리자베스";
   const file=(art,id)=>recruitNames[id]!=="시엘"||(ciel&&id===cielStandingId(r.age))?art:ciel;
   const cast=novelCast(cue,file)??(
-    (liz&&ciel===null?"":sceneStanding(person,"left",liz?elizabethPortrait(r.age):portraits[person],liz?elizabethAge(r.age):undefined))+
+    sceneStanding(person,"left",liz?elizabethPortrait(r.age??11):portraits[person],liz?elizabethAge(r.age??11):undefined)+
     (ciel?sceneStanding("시엘","right",ciel):""));
   const speaker=(who==="시엘"&&ciel?scriptCielHead(r.age):"")+escapeHTML(who);
   const next=asking?"":'<button type="button" class="line-next" data-read="'+(last?"finish":"next")+'" aria-label="'+(last?"회상 마치기":"다음 대사")+'">▼</button>';
