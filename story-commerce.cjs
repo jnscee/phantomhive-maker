@@ -845,9 +845,12 @@ run('state.events.push({id:"gloves",index:1});state.flags.gloves=true;state=norm
 for(const [id,place,person] of [['greenhouseKey','garden','finny'],['finnyRoseLabel','garden','finny'],['bardSupper','kitchen','bard'],['linenMarks','quarters','mey'],['postalReply','library','tanaka']]){
   for(const index of [0,1]){
     ctx.entry={id,place,person,index};
-    setup('recruit(entry.person);state.month=10;state.phase="visit";state.visit=entry.place;state.events=[{id:entry.id,index:entry.index,month:9}];state.flags[entry.id]=true;state.sequence={index:2}');
+    setup('recruit(entry.person);state.month=entry.index?24:12;state.phase="visit";state.visit=entry.place;state.events=[{id:entry.id,index:entry.index,month:state.month-1}];state.flags[entry.id]=true;state.sequence={index:2}');
     assertOk('visitScene().includes(visitRecollections[entry.id].lines[entry.index])');
-    run('visitDone(false);state=normalizeSave(state);state.month++;state.sequence={index:2};state.phase="visit"');assertOk('visitMemory(entry.place,entry.person)===null');
+    run('visitDone(Boolean(entry.index));state=normalizeSave(saves.auto)');
+    assert.deepEqual({...run('state.visitMemories[entry.id]')},{month:index?24:12,age:index?12:11,index});
+    assertOk('[...scriptRecords.values()].some(r=>r.kind==="echo"&&r.id===entry.id&&r.index===entry.index&&r.month===state.month&&r.age===currentCielAge())');
+    run('state.month++;state.sequence={index:2};state.phase="visit"');assertOk('visitMemory(entry.place,entry.person)===null');
   }
 }
 for(const id of ['supplierReply','postalReply']){
@@ -1442,6 +1445,55 @@ assert.doesNotMatch(run('visitChoiceButtons(scriptReplay.group.event,true)'),/vi
 run('handleAction("script-choice:1")');
 assertOk('scriptReplay.rows[scriptReplay.at][1]===scriptReplay.group.event.responses[1]');
 console.log("PASS interactive visit and return-visit replays, historical choices, unknown choices, unchanged saves");
+
+// The same choice may have been witnessed at different ages in independent slots.
+// Restore only timing that the slot or gallery actually identifies.
+run(`scriptRecords.clear();saves={};
+  const albumRun=(month,entry,memory)=>({...initial(),month,events:[entry],visitMemories:{linenMarks:memory}});
+  saves[1]=albumRun(16,{id:"linenMarks",index:0,month:14,source:"visit"},true);
+  saves[2]=albumRun(28,{id:"linenMarks",index:0,month:19,source:"visit"},true);
+  saves.auto=albumRun(30,{id:"linenMarks",index:0,month:25,source:"visit"},{index:0,month:28});
+  saves.growthGallery={ill:[{entries:[{title:"리넨장 맨 윗칸",month:3}]}]};
+  restoreScriptRecords();restoreScriptRecords();scriptShelf=makeScriptShelf();`);
+const albumAges=echo=>Array.from(run('scriptShelf.groups.filter(g=>g.event.id==="linenMarks"&&g.echo==='+echo+').map(g=>g.age)'));
+assert.deepEqual(albumAges(false),[10,11,12]);
+assert.deepEqual(albumAges(true),[11,12,null]);
+assertOk('[...scriptRecords.values()].filter(r=>r.kind==="echo"&&r.age!==12).every(r=>r.month===undefined)');
+run('scriptShelf.person="메이린";tab="album"');
+assert.match(run('scriptIndex()'),/나이 미상/);
+for(const age of [10,11,12,null]){
+  ctx.replayAge=age;
+  run('handleAction("script-entry:"+scriptShelf.groups.findIndex(g=>g.age===replayAge))');
+  assertOk('scriptReplay.age===replayAge');
+  run('handleAction("script-choice:1");handleAction("system-back")');
+}
+assertOk('previousVisitChoices(events.find(e=>e.id==="linenMarks")).size===1');
+run(`scriptRecords.clear();
+  saves={auto:albumRun(30,{id:"linenMarks",index:null,month:0},true)};
+  restoreScriptRecords();scriptShelf=makeScriptShelf();`);
+assert.deepEqual(albumAges(false),[null]);
+assert.deepEqual(albumAges(true),[null]);
+assertOk('previousVisitChoices(events.find(e=>e.id==="linenMarks")).size===0');
+// A birthday-month save still showing the completed return proves which side
+// of the birthday it was on, even with the old before-lessons visit order.
+for(const slot of [0,2]){
+  ctx.visitSlot=slot;
+  run(`{scriptRecords.clear();
+    const birthdaySave=albumRun(12,{id:"linenMarks",index:1,month:11},true);
+    Object.assign(birthdaySave,{visitTurn:12,phase:"visit",sequence:{index:visitSlot,visitBefore:{}}});
+    birthdaySave.events.push({id:"visitQuartersHem",month:12,source:"visit",index:0});
+    saves={auto:birthdaySave};restoreScriptRecords();scriptShelf=makeScriptShelf();}`);
+  assert.deepEqual(albumAges(true),[slot===0?10:11]);
+  assert.equal(run('scriptShelf.groups.find(g=>g.event.id==="visitQuartersHem").age'),slot===0?10:11);
+}
+// A late-loaded old early-December visit must retain the age actually on screen,
+// including when the only remaining evidence is the ending growth gallery.
+setup('state.month=12;state.phase="visit";state.sequence={index:0,visitEvent:"linenMarks"};chooseVisitEvent(1)');
+assertOk('state.events.at(-1).age===10&&state.events.at(-1).month===12');
+run('saves={growthGallery:{ill:growthRecord(state)}};scriptRecords.clear();restoreScriptRecords();scriptShelf=makeScriptShelf()');
+assert.deepEqual(albumAges(false),[10]);
+assertOk('previousVisitChoices(events.find(e=>e.id==="linenMarks")).size===0');
+console.log("PASS visit ages across campaigns, birthday boundaries, undated legacy returns and gallery-only saves");
 
 // The warning interrupts the coming slot before tuition or activity gains are applied.
 for(const option of [0,1]){

@@ -10,6 +10,7 @@ const scriptCharacters={
 };
 const scriptLabels={
   "인물별 회상":["Character memories","人物別回想"],
+  "나이 미상":["Age unknown","年齢不明"],
   "인물 목록으로":["Back to characters","人物一覧へ"],
   "다음 방문":["Return visit","再訪"],"이전에 고른 선택":["Previously chosen","選択済み"],
   "지난 방문에서 한 말을 고르세요.":["Choose what you said on the previous visit.","前の訪問での返答を選んでください。"],"엔딩":["Endings","エンディング"],
@@ -44,15 +45,45 @@ function loadScriptRecords(byId){
     }
   }catch{}
 }
-function rememberVisitChoice(event,entry){
+function isVisitMonth(month){
+  return Number.isInteger(month)&&month>=1&&month<=35;
+}
+function visitRecordAge(record){
+  if([10,11,12].includes(record.age))return record.age;
+  return isVisitMonth(record.month)?ageAt(record.month,28):null;
+}
+function rememberVisit(kind,event,entry){
   const index=Number.isInteger(entry.index)&&event.choices[entry.index]?entry.index:null;
-  const record={kind:"visit",id:event.id,index};
-  if(entry.month)record.age=ageAt(entry.month,28);
+  const record={kind,id:event.id,index};
+  if(isVisitMonth(entry.month))record.month=entry.month;
+  const age=visitRecordAge(entry);
+  if(age!==null)record.age=age;
   collectScript(record);
 }
-function rememberVisitEcho(run,id){
-  const memory=visitRecollections[id],index=recordedChoice(run,id);
-  if(memory?.lines[index])collectScript({kind:"echo",id,index});
+function savedVisitOnScreen(run,month){
+  const seq=run.sequence;
+  return run.month===month&&run.visitTurn===month&&seq?.visitBefore&&[0,1,2].includes(seq.index)&&
+    (run.phase==="visit"||seq.readingVisitOutcome);
+}
+function restoreVisitEcho(run,event,memory){
+  const source=run.events?.find(entry=>entry.id===event.id);
+  if(memory!==true){
+    if(memory&&typeof memory==="object")rememberVisit("echo",event,{...memory,index:memory.index??source?.index});
+    return;
+  }
+  // An old flag proves a return visit. Its month can lie anywhere after the
+  // original event and through the last visit in this slot.
+  const first=isVisitMonth(source?.month)?source.month+1:1;
+  const last=isVisitMonth(run.visitTurn)?run.visitTurn:run.month;
+  let age=null;
+  if(isVisitMonth(last)&&last<=run.month&&first<=last){
+    const latestAge=ageAt(last,28);
+    if(ageAt(first,1)===latestAge)age=latestAge;
+    // A completed visit still on screen pins down the slot within a birthday month.
+    else if(first===last&&savedVisitOnScreen(run,last))
+      age=campaignAge(run);
+  }
+  rememberVisit("echo",event,{index:source?.index,age});
 }
 function restoreScriptRecords(){
   const byId=new Map(events.map(e=>[e.id,e]));
@@ -68,9 +99,15 @@ function restoreScriptRecords(){
       const choice=event.choices[entry.index];
       const fromVisit=event.visitOnly||entry.source==="visit"||choice&&run.log?.some((line,i)=>
         line==="자유행동 · "+visits[event.visitPlace]+" · 교류"&&run.log[i+1]===choice.result);
-      if(fromVisit)rememberVisitChoice(event,entry);
+      if(fromVisit){
+        const onScreen=entry.age==null&&savedVisitOnScreen(run,entry.month);
+        rememberVisit("visit",event,onScreen?{...entry,age:campaignAge(run)}:entry);
+      }
     }
-    for(const id of Object.keys(run.visitMemories||{}))if(run.visitMemories[id])rememberVisitEcho(run,id);
+    for(const [id,memory] of Object.entries(run.visitMemories||{})){
+      const event=byId.get(id);
+      if(event&&Object.hasOwn(visitRecollections,id))restoreVisitEcho(run,event,memory);
+    }
   }
   const byTitle=new Map();
   for(const event of events)byTitle.set(event.title,byTitle.has(event.title)?null:event);
@@ -78,7 +115,7 @@ function restoreScriptRecords(){
     if(!Array.isArray(years))continue;
     for(const year of years)for(const item of year.entries||[]){
       const event=byTitle.get(item.title);
-      if(event?.visitOnly)rememberVisitChoice(event,{index:null,month:item.month});
+      if(event?.visitOnly)rememberVisit("visit",event,{month:item.month,age:item.age});
     }
   }
 }
@@ -106,18 +143,16 @@ function makeScriptShelf(){
     const event=byId.get(r.id);
     if(!event)continue;
     const echo=r.kind==="echo",memory=visitRecollections[event.id];
-    if(echo?!memory?.lines[r.index]:!event.visitPlace)continue;
-    const key=(echo?"echo/":"visit/")+event.id;
+    if(echo?!memory:!event.visitPlace)continue;
+    const age=visitRecordAge(r),key=[event.id,echo,age].join("/");
+    if(groups.has(key))continue;
     const card=visitEncounterCards.find(c=>c.id===event.id);
     const person=echo?servants[memory.person]?.name:card?.npc||castName(event);
-    if(!Object.hasOwn(scriptCharacters,person))continue;
-    if(!groups.has(key))groups.set(key,{event,card,person,echo,versions:new Map()});
-    const group=groups.get(key);
-    const index=Number.isInteger(r.index)&&event.choices[r.index]?r.index:null;
-    if(!group.versions.has(index))group.versions.set(index,r);
+    if(Object.hasOwn(scriptCharacters,person))groups.set(key,{event,card,person,echo,age});
   }
-  for(const g of groups.values())if(g.versions.size>1)g.versions.delete(null);
-  const ordered=events.flatMap(e=>[groups.get("visit/"+e.id),groups.get("echo/"+e.id)]).filter(Boolean);
+  // One directly playable entry per age, independent of save slot and choice.
+  const ordered=[...groups.values()].sort((a,b)=>events.indexOf(a.event)-events.indexOf(b.event)||
+    a.echo-b.echo||(a.age??13)-(b.age??13));
   return {groups:ordered,person:null,entry:null};
 }
 function scriptIndex(){
@@ -130,19 +165,18 @@ function scriptIndex(){
   const items=groups.map((g,i)=>{
     if(g.person!==person)return "";
     const title=escapeHTML(scriptText(g.event.title)),suffix=g.echo?scriptText("다음 방문"):"";
-    const label='<span>'+title+'</span>'+(suffix?'<small>'+suffix+'</small>':"")+'<i aria-hidden="true">▶</i>';
+    const age=g.age===null?scriptText("나이 미상"):gameLanguage==="ja"?g.age+"歳":scriptText(g.age+"세");
+    const label='<span>'+title+'</span><small>'+[suffix,age].filter(Boolean).join(" · ")+'</small><i aria-hidden="true">▶</i>';
     return btn(label,"script-entry:"+i,false,"script-item");
   }).join("");
   return '<div class="script-items">'+items+'</div>';
 }
 function openScriptReplay(group){
-  const {event,card,echo,versions}=group;
-  const saved=saves.auto?.events?.find(e=>e.id===event.id)?.index;
-  const record=versions.get(saved)??versions.values().next().value;
+  const {event,card,echo,age}=group;
   const opening=echo?[["",scriptText("지난 방문에서 한 말을 고르세요.")]]:
     card?.lines??event.lines??[[event.narration?"":castName(event),event.text]];
   stopRecruitAuto();
-  scriptReplay={group,opening,rows:opening,at:0,age:record?.age||10};
+  scriptReplay={group,opening,rows:opening,at:0,age};
   tab="scriptMemory";render(true);
 }
 function chooseScriptBranch(index){
@@ -167,6 +201,15 @@ function closeScriptReplay(){
   $("panel").scrollTop=scriptShelf.listScroll;
   focusAction("script-entry:"+entry);
 }
+function scriptCielHead(age){
+  const id=cielStandingId(age),profile=standingProfiles[id];
+  if(profile.crop)return '<span class="script-ciel-head"><img src="assets/portraits/heads/'+id+'.webp" alt=""></span>';
+  // Stock art has no separate head file. Frame the face using the editor's
+  // eye and jaw landmarks (measured on a 400px-high standing).
+  const height=400/((profile.jaw-profile.eye)*2.9)*100;
+  const center=(profile.eye+(profile.jaw-profile.eye)*.12)/4;
+  return '<span class="script-ciel-head"><img src="'+cielArt(age)+'" alt="" style="height:'+height+'%;top:50%;left:50%;transform:translate(-'+profile.eyeX+'%,-'+center+'%)"></span>';
+}
 function showScriptReplay(host){
   const r=scriptReplay,{event,person,echo}=r.group,[who,line,,cue]=r.rows[r.at];
   const prompt=r.opening.length-1,asking=r.at===prompt;
@@ -175,11 +218,17 @@ function showScriptReplay(host){
   clearTimeout(recruitTimer);if(last)stopRecruitAuto();
   const room=event.room||visitsVN[echo?visitRecollections[event.id].place:event.visitPlace]?.[0]||"library";
   const art=cue?.cg?"assets/endings/"+cue.cg+".webp":sceneArt[room]||sceneArt.library;
-  const cast=novelCast(cue,recruitArtwork(r.age))??(sceneStanding(person,"left",person==="엘리자베스"?elizabethPortrait(r.age):portraits[person],person==="엘리자베스"?elizabethAge(r.age):undefined)+sceneStanding("시엘","right",cielArt(r.age)));
+  const ciel=r.age===null?null:cielArt(r.age);
+  const liz=person==="엘리자베스";
+  const file=(art,id)=>recruitNames[id]!=="시엘"||(ciel&&id===cielStandingId(r.age))?art:ciel;
+  const cast=novelCast(cue,file)??(
+    (liz&&ciel===null?"":sceneStanding(person,"left",liz?elizabethPortrait(r.age):portraits[person],liz?elizabethAge(r.age):undefined))+
+    (ciel?sceneStanding("시엘","right",ciel):""));
+  const speaker=(who==="시엘"&&ciel?scriptCielHead(r.age):"")+escapeHTML(who);
   const next=asking?"":'<button type="button" class="line-next" data-read="'+(last?"finish":"next")+'" aria-label="'+(last?"회상 마치기":"다음 대사")+'">▼</button>';
   const answers=asking?'<div class="answers" role="group" aria-label="대화 선택지">'+visitChoiceButtons(event,true)+'</div>':"";
   host.innerHTML='<div class="review-room" style="background-image:url(&quot;'+escapeHTML(art)+'&quot;)"></div>'+cast+
-    sceneLine(escapeHTML(who),escapeHTML(line),next,'data-book="album-script" aria-live="polite"')+answers+readerControls(r.at,last,recruitAuto);
+    sceneLine(speaker,escapeHTML(line),next,'data-book="album-script" aria-live="polite"')+answers+readerControls(r.at,last,recruitAuto);
   playNovelCue(host,"album-script:"+event.id+":"+r.at,cue);
   bindSceneReader(host,r.at,end,line,to=>{r.at=to;render(true);},asking?null:closeScriptReplay,cue?.wait);
 }

@@ -54,6 +54,72 @@ async function dialogueTransmission(card,contest){
   }
   return transmission;
 }
+async function checkVisitReplayAges(browser,viewport){
+  const page=await browser.newPage({viewport,reducedMotion:"reduce"});
+  try{
+    await openGame(page);
+    await page.evaluate(()=>{
+      // Multiple runs chose the same reply. One old album key has no date.
+      for(const age of [12,10,null,11]){
+        const record={kind:"visit",id:"visitGardenMorning",index:1};
+        if(age!==null)record.age=age;
+        localStorage.setItem(scriptPrefix+JSON.stringify(record),"1");
+      }
+      localStorage.setItem(scriptPrefix+JSON.stringify({kind:"echo",id:"finnyRoseLabel",index:0}),"1");
+      state=initial();recruit("finny");state.events=[{id:"finnyRoseLabel",index:0,month:23,source:"visit"}];
+      state.month=24;state.visit="garden";state.phase="visit";state.sequence={index:2};tab="plan";render();
+    });
+    const ageTag=()=>page.locator("#scene").getAttribute("data-cast-age");
+    const standing=page.locator("#conversation [data-portrait=ciel]");
+    const head=page.locator("#conversation .script-ciel-head img");
+    assert.equal(await standing.getAttribute("src"),"assets/ciel-12.webp");
+    await page.locator('[data-action="visit-done:quiet"]').click();
+    assert.deepEqual(await page.evaluate(()=>saves.auto.visitMemories.finnyRoseLabel),{month:24,age:12,index:0});
+    await page.reload({waitUntil:"domcontentloaded"});
+    const snapshot=()=>page.evaluate(()=>JSON.stringify([state,saves,Object.entries(localStorage).sort()]));
+    const before=await snapshot();
+    for(const action of ["cover:album","album-section:people","script-person:피니안"]){
+      await page.locator('[data-action="'+action+'"]').click();
+    }
+    const items=page.locator(".script-item");
+    const back=()=>page.locator("#system-back").click();
+    for(const age of [10,11,12,null]){
+      await items.filter({hasText:"먼저 연 온실"}).filter({hasText:age===null?"나이 미상":age+"세"}).click();
+      await page.getByRole("button",{name:"건너뛰기"}).click(); // Ciel speaks at the choice.
+      const tag=age===null?"unknown":String(age);
+      assert.equal(await ageTag(),tag);
+      if(age===null){
+        assert.equal(await standing.count(),0);
+        assert.equal(await head.count(),0);
+      }else{
+        const art=age===10?"assets/ciel.png":"assets/ciel-"+age+".webp";
+        assert.equal(await standing.getAttribute("src"),art);
+        assert.equal(await head.getAttribute("src"),art);
+        await head.evaluate(img=>img.decode());
+        assert.ok(await head.isVisible());
+      }
+      assert.equal(await page.locator(".visit-chosen").getAttribute("data-action"),"script-choice:1");
+      await page.locator('[data-action="script-choice:0"]').click();
+      assert.equal(await ageTag(),tag);
+      assert.equal(await head.count(),0); // Finnian replies.
+      await back();
+    }
+    const returns=items.filter({hasText:"다음 방문"});
+    for(const known of [true,false]){
+      await returns.filter({hasText:known?"12세":"나이 미상"}).click();
+      assert.equal(await ageTag(),known?"12":"unknown");
+      assert.equal(await page.locator(".visit-chosen").getAttribute("data-action"),"script-choice:0");
+      await page.locator('[data-action="script-choice:1"]').click();
+      assert.equal(await standing.count(),known?1:0);
+      if(known)assert.equal(await standing.getAttribute("src"),"assets/ciel-12.webp");
+      const finny=page.locator('#conversation .cast img[alt="피니안"]');
+      await finny.evaluate(img=>img.decode());
+      assert.ok(await finny.isVisible());
+      await back();
+    }
+    assert.equal(await snapshot(),before);
+  }finally{await page.close();}
+}
 async function checkMemoryAndWarning(browser,viewport){
   const page=await browser.newPage({viewport,reducedMotion:'reduce'});
   try{
@@ -291,6 +357,7 @@ async function check(browserType){
   try{
     await require("./tools/content-editor/story-flow-check.cjs")(browser,base);
     for(const viewport of [{width:1280,height:800},{width:390,height:844}]){
+      await checkVisitReplayAges(browser,viewport);
       await checkMemoryAndWarning(browser,viewport);
       const page=await browser.newPage({viewport,reducedMotion:'reduce'});
       const errors=[];page.on('pageerror',error=>{errors.push(error.message);console.error('Browser error:',error.message);});

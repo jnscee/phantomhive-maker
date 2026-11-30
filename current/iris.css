@@ -2273,3 +2273,9 @@ html:is(:lang(en),:lang(ja)) :is(.command-grid,.calendar-foot,.cover-actions,.ca
 }
 #scene :is(.dialogue,.review-bubble) > .dialogue-speaker {color:var(--reading-label)}
 #scene .farewell-bubble > .dialogue-speaker + p {margin-top:0}
+
+.script-ciel-head {
+  display:inline-block;position:relative;overflow:hidden;vertical-align:middle;
+  width:1.65em;aspect-ratio:1;margin-inline-end:.4em;border-radius:50%;
+}
+.script-ciel-head img {position:absolute;inset:0 auto auto 0;height:100%;width:auto;max-width:none}

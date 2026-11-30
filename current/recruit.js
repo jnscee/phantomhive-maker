@@ -328,8 +328,9 @@ function setArtOnly(stage,hidden){
 }
 function cielPortraitScale(age){return String(standingProfiles[cielStandingId(age)].height/186);}
 function setPortraitAge(stage,age){
-  const ageIndex=Math.max(10,Math.min(12,age));
-  stage.dataset.castAge=String(ageIndex);
+  // Undated album scenes still need a camera scale for the other actors.
+  const ageIndex=Math.max(10,Math.min(12,age??10));
+  stage.dataset.castAge=age===null?"unknown":String(ageIndex);
   stage.style.setProperty("--ciel-scale",cielPortraitScale(ageIndex));
   stage.style.setProperty("--cast-camera",String(standingCamera(standingProfiles,ageIndex)));
   const ciel=standingProfiles[cielStandingId(ageIndex)];
@@ -403,7 +404,8 @@ function novelCast(cue,file=x=>x){
     if(!Object.hasOwn(recruitCast,id))return "";
     const expression=novelExpressions[cue[side+"Expression"]];
     const art=expression?.actor===id?expression.file:recruitCast[id];
-    return sceneStanding(recruitNames[id],side,file(art),undefined,id);
+    const src=file(art,id);
+    return src?sceneStanding(recruitNames[id],side,src,undefined,id):"";
   }).join("");
 }
 function recruitMarkup(id,at,file=x=>x,readOnly=false,auto=false,answers="",hasTanaka=false,order=recruitReadingOrder(id,hasTanaka)){

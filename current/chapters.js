@@ -144,7 +144,12 @@ function visitDone(engage){
  const id=state.visit,seq=state.sequence;
  const before=choiceSnapshot();
  const memory=visitMemory(id,visitPerson(id));
- if(memory){state.visitMemories??={};state.visitMemories[memory.id]=true;rememberVisitEcho(state,memory.id);}
+ if(memory){
+   const entry={month:state.month,age:currentCielAge(),index:memory.index};
+   state.visitMemories??={};
+   state.visitMemories[memory.id]=entry;
+   rememberVisit("echo",events.find(e=>e.id===memory.id),entry);
+ }
  seq.visitBefore=snapStats(state);
  state.visitTurn=state.month;
  if(engage){
@@ -170,9 +175,9 @@ function chooseVisitEvent(index){
  const before=choiceSnapshot();
  flagEvent(event.id,choice.effect);
  showChoiceImpact(choice.label,before);
- const entry={id:event.id,index,month:state.month,source:"visit"};
+ const entry={id:event.id,index,month:state.month,age:currentCielAge(),source:"visit"};
  state.events.push(entry);
- rememberVisitChoice(event,entry);
+ rememberVisit("visit",event,entry);
  seq.visitReply=choice.response||event.responses?.[index]||null;
  seq.replySpeaker=castName(event);
  state.log.push(choice.result);
@@ -1056,7 +1061,11 @@ function growthRecord(run){
   }
   for(const entry of run.events||[]){
     const event=events.find(item=>item.id===entry.id);
-    if(event&&Number.isInteger(entry.month)&&entry.month>0&&entry.month<=lastMonth)yearFor(entry.month).entries.push({month:entry.month,title:event.title});
+    if(event&&Number.isInteger(entry.month)&&entry.month>0&&entry.month<=lastMonth){
+      const item={month:entry.month,title:event.title};
+      if(entry.source==="visit"&&entry.age!=null)item.age=entry.age;
+      yearFor(entry.month).entries.push(item);
+    }
   }
   const record=[...years.values()].sort((a,b)=>a.year-b.year).map(group=>({
     year:group.year,age:group.year-1876,

@@ -1562,8 +1562,8 @@ function render(focus=false,playbackOffset=0){
   if(tab==="home"&&standing.parentElement!==greetButton)greetButton.append(standing);
   if(tab!=="home"&&standing.parentElement===greetButton)greetButton.after(standing);
   if(standing.getAttribute("src")!==portraits.시엘)standing.src=portraits.시엘;
-  const memory=tab==="endingMemory"?endingReplay:tab==="staffMemory"?recruitMemory:tab==="scriptMemory"?scriptReplay:null;
-  setPortraitAge($("scene"),memory?.age??currentCielAge());
+  const memory=tab==="endingMemory"?endingReplay:tab==="staffMemory"?recruitMemory:null;
+  setPortraitAge($("scene"),tab==="scriptMemory"?scriptReplay.age:(memory?.age??currentCielAge()));
   updateIllness(state);
   clearUnavailableRecovery(state);
   musicPlayer.sync(trackForView());

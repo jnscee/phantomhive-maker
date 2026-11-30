@@ -588,7 +588,7 @@ function visitMemory(place,person){
     if(entry.month>=state.month||state.visitMemories?.[entry.id])continue;
     const memory=visitRecollections[entry.id];
     if(memory?.place===place&&memory.person===person&&memory.lines[entry.index])
-      return {id:entry.id,line:memory.lines[entry.index]};
+      return {id:entry.id,index:entry.index,line:memory.lines[entry.index]};
   }
   return null;
 }
