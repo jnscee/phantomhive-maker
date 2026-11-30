@@ -1,13 +1,8 @@
-const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const mem=new Map(),elements=new Map();
-function element(){return {isConnected:true,append(){},dataset:{},style:{setProperty(){}},addEventListener(){},setAttribute(){},focus(){},querySelector(){return this},querySelectorAll(){return []},classList:{contains(){return false},toggle(){}}}}
-const doc={baseURI:"https://example.test/",hidden:false,getElementById(id){if(!elements.has(id))elements.set(id,element());return elements.get(id)},querySelectorAll(){return []},addEventListener(){}};
-const ctx=vm.createContext({console,structuredClone,document:doc,ResizeObserver:class {observe(){}},MutationObserver:class {observe(){}},localStorage:{getItem:k=>mem.get(k)||null,setItem:(k,v)=>mem.set(k,v)},setTimeout,clearTimeout,clearInterval,window:{getSelection(){return null},addEventListener(){}},URL,URLSearchParams});
-for(const name of ['edition-lines','locale','album-scripts','cover','content','prince','standing','recruit','story','scenes','audio','reports','prologue','chapters','staffing','term-events','visitors','festivals','almanac','game']){
- let s=fs.readFileSync(require('node:path').join(process.argv[2]||'site','js',name+'.js'),'utf8');if(name==='game')s=s.slice(0,s.indexOf('\nrender();\n'));
- vm.runInContext(s,ctx,{filename:name+'.js'});
-}
-const run=s=>vm.runInContext(s,ctx,{timeout:1800});run('let tourSession=false;render=function(){};');
+const assert=require('node:assert/strict'),vm=require('node:vm');
+const fs=require('node:fs'),path=require('node:path');
+const loadGame=require('./tools/game-test-context.cjs');
+const site=process.argv[2]||'site';
+const {ctx,run,mem}=loadGame(path.join(site,'js'));
 run('render=()=>{};respond=()=>{};announce=()=>{};focusAction=()=>{};popMoney=()=>{};document.querySelector=()=>null;');
 const assertOk=source=>assert.ok(run(source),source);
 run('$("status-drawer").hidden=true;');
@@ -1349,6 +1344,19 @@ for(const [ending,edition,beat,expected] of [
   assertOk('(()=>{const saved=normalizeSave({...initial(),storyPageEdition:edition,phase:"ending",ending,endingBeat:beat});return saved.storyPageEdition===5&&saved.endingBeat===expected&&normalizeSave(saved).endingBeat===expected;})()');
 }
 console.log('PASS illness, reserved tuition during sick leave, recovery, optional fair outcomes and demand, both library follow-ups after loading, one-way trust, and all six ending scripts.');
+
+// Old albums can retain the retired hillside key alongside still-collectible CGs.
+run(`saves={1:{...initial(),phase:"contract",openingEdition:2,openingLine:27},
+  cgSeen:{"assets/prologue/hillside.webp":true,"assets/prologue/ring.webp":true}};
+  writeSaveBook(saves);saves=JSON.parse(localStorage.getItem(storageKey));restoreCGRecords();`);
+const oldAlbum=run('cgAlbumEntries()');
+assert.ok(oldAlbum.some(e=>e.src==="assets/prologue/ring.webp"&&e.seen));
+assert.ok(!oldAlbum.some(e=>e.src==="assets/prologue/hillside.webp"||e.src==="assets/prologue/eye.webp"));
+assertOk('saves.cgSeen["assets/prologue/hillside.webp"]&&normalizeSave(saves[1]).openingLine===27');
+for(const {src} of oldAlbum){
+  assert.ok(fs.existsSync(path.join(site,src)),src);
+}
+console.log('PASS legacy prologue checkpoint, retired CG key, and current album image files');
 
 // Each London career remains independently collectible across later playthroughs.
 run('saves={};state=initial();saves.gallery={vowNoTitle:"문장 없는 마차"};saves.londonCareer="broker";');
