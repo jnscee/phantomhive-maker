@@ -335,10 +335,10 @@ function setPortraitAge(stage,age){
   const ciel=standingProfiles[cielStandingId(ageIndex)];
   stage.style.setProperty("--home-halo",standingHalo(ciel.glow,ciel.glowTransparency));
 }
-function framedStanding(name,src,classes,profile=name,actorId){
+function framedStanding(name,src,classes,actorId){
   const age=Number(document.getElementById("scene").dataset.castAge)||10;
   const id=actorId&&!["ciel","ciel11","ciel12"].includes(actorId)?actorId:
-    name==="시엘"?cielStandingId(age):name==="라우"?"lau":name==="엘리자베스"?"liz"+profile.slice(-2):
+    name==="시엘"?cielStandingId(age):name==="라우"?"lau":name==="엘리자베스"?"liz12":
     Object.keys(recruitNames).find(key=>recruitNames[key]===name);
   const fit=standingGeometry(standingProfiles,id??"seb",age);
   const glow=standingProfiles[id]?.glow;
@@ -346,9 +346,8 @@ function framedStanding(name,src,classes,profile=name,actorId){
   const halo=glow==null?"":";--portrait-halo:"+standingHalo(glow,standingProfiles[id].glowTransparency);
   return '<span class="standing-window '+classes+'"'+(glow==null?"":" data-halo")+' style="--figure-scale:'+fit.scale+';--figure-height:'+fit.window+halo+'"><img'+portraitId+' src="'+src+'" alt="'+String(name).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;')+'"></span>';
 }
-function sceneStanding(name,side,src,age,actorId){
-  const profile=name==="엘리자베스"?name+(age||Number(document.getElementById("scene").dataset.castAge)+1):name;
-  return framedStanding(name,src,"cast cast-"+side,profile,actorId);
+function sceneStanding(name,side,src,actorId){
+  return framedStanding(name,src,"cast cast-"+side,actorId);
 }
 function novelSpeakerName(speaker){
   const name=speaker?.trim();
@@ -403,7 +402,7 @@ function novelCast(cue,file=x=>x){
     if(!Object.hasOwn(recruitCast,id))return "";
     const expression=novelExpressions[cue[side+"Expression"]];
     const art=expression?.actor===id?expression.file:recruitCast[id];
-    return sceneStanding(recruitNames[id],side,file(art),undefined,id);
+    return sceneStanding(recruitNames[id],side,file(art),id);
   }).join("");
 }
 function recruitMarkup(id,at,file=x=>x,readOnly=false,auto=false,answers="",hasTanaka=false,order=recruitReadingOrder(id,hasTanaka)){
@@ -418,7 +417,7 @@ function recruitMarkup(id,at,file=x=>x,readOnly=false,auto=false,answers="",hasT
   const cast=cue?.standing?[cue.standing]:scene.castBySpeaker?.[speaker]||scene.cast||[];
   const actors=novelCast(cue,file)??cast.map((person,i)=>{
     const side=person==="ciel"?"right":cast.includes("ciel")||i===0?"left":"right";
-    return sceneStanding(recruitNames[person],side,file(recruitCast[person]),undefined,person);
+    return sceneStanding(recruitNames[person],side,file(recruitCast[person]),person);
   }).join("");
   const label=last?(readOnly?"회상 마치기":"영입 확정"):"다음 대사";
   const arrow=answers?'':'<button type="button" class="line-next" data-read="'+(last?'finish':'next')+'" aria-label="'+label+'">▼</button>';

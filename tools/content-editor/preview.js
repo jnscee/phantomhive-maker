@@ -103,9 +103,9 @@ if(editorPreview?.kind==="standing"){
   const {left,right}=editorPreview.view;
   host.querySelectorAll(":scope > .cast").forEach(actor=>actor.remove());
   for(const [id,side] of [[left,"left"],[right,"right"]]){
-    const name=recruitNames[id]??(id.startsWith("liz")?"엘리자베스":"라우");
+    const name=recruitNames[id]??(id==="liz12"?"엘리자베스":"라우");
     const file=recruitCast[id]??guestStandingArt[id];
-    host.querySelector(".dialogue").insertAdjacentHTML("beforebegin",sceneStanding(name,side,file,id.startsWith("liz")?Number(id.slice(3)):undefined,id));
+    host.querySelector(".dialogue").insertAdjacentHTML("beforebegin",sceneStanding(name,side,file,id));
   }
   document.body.inert=true;
 }

@@ -1,16 +1,11 @@
 "use strict";
-const portraits={라우:guestStandingArt.lau,세바스찬:"assets/sebastian.webp",타나카:"assets/npc-tanaka.webp",피니안:"assets/npc-finny.webp",메이린:"assets/npc-mey.webp",바르도:"assets/npc-bard.webp",스네이크:"assets/npc-snake.webp",소마:"assets/portraits/soma.webp",아그니:"assets/portraits/agni.webp",get 엘리자베스(){return elizabethPortrait();},get 시엘(){return cielArt(currentCielAge());}};
+const portraits={라우:guestStandingArt.lau,세바스찬:"assets/sebastian.webp",타나카:"assets/npc-tanaka.webp",피니안:"assets/npc-finny.webp",메이린:"assets/npc-mey.webp",바르도:"assets/npc-bard.webp",스네이크:"assets/npc-snake.webp",소마:"assets/portraits/soma.webp",아그니:"assets/portraits/agni.webp",엘리자베스:guestStandingArt.liz12,get 시엘(){return cielArt(currentCielAge());}};
 const castByEvent={gardener:"피니안",maid:"메이린",cook:"바르도",circus:"스네이크",visitPrince:"소마",jubilee:"세바스찬",agniTray:"아그니",greenhouseKey:"피니안"};
 function castName(e){return castByEvent[e.id]||((e.speaker in portraits)?e.speaker:"세바스찬");}
-function elizabethAge(cielAge=currentCielAge()){return Math.max(11,Math.min(13,cielAge+1));}
-function elizabethPortrait(cielAge=currentCielAge()){
-  const age=elizabethAge(cielAge);
-  return guestStandingArt["liz"+age]+(age===12?"?v=3":"");
-}
 function dialogueCast(speaker){
   const left=speaker==="시엘"?"세바스찬":speaker;
   return [left,"시엘"].map((name,index)=>
-    sceneStanding(name,index?"right":"left",portraits[name],name==="엘리자베스"?elizabethAge():undefined)).join("");
+    sceneStanding(name,index?"right":"left",portraits[name])).join("");
 }
 function staged(who,title,line,buttons,caption="",room="library",partner=who,advance="intro-next"){
   const start='<div class="review-room" style="background-image:url(&quot;'+sceneArt[room]+'&quot;)"></div>'+dialogueCast(partner);
@@ -952,7 +947,7 @@ function showEndingFarewells(host,id,record,start,onPage,onFinish){
   function draw(){
     const [person,tier]=record.cast[at];
     const name=farewellGuestNames[person]||servants[person].name;
-    const portrait=person==="elizabeth"?elizabethPortrait(record.age):portraits[name];
+    const portrait=portraits[name];
     const line=endingFarewells[person][mourning?"mourning":"parting"][tier];
     exchange.innerHTML='<img class="farewell-person" src="'+portrait+'" alt="">'+
       '<div class="farewell-bubble"><strong class="dialogue-speaker">'+name+'</strong><p>'+escapeHTML(line)+'</p></div>';
