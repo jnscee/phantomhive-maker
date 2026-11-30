@@ -335,7 +335,7 @@ function contestClosingScene(fair,entry){
   const lines=contestClosingLines(fair,entry),page=contestResultPage(entry,{lines});
   const [speaker,text]=lines[page],last=page===lines.length-1;
   const partner=speaker&&speaker!=="시엘"?speaker:lines.find(([name])=>name&&name!=="시엘")?.[0];
-  const cast=(Object.hasOwn(portraits,partner)?sceneStanding(partner,"left",portraits[partner],partner==="엘리자베스"?elizabethAge():undefined):"")+
+  const cast=(Object.hasOwn(portraits,partner)?sceneStanding(partner,"left",portraits[partner]):"")+
     sceneStanding("시엘","right",portraits.시엘);
   const next='<button type="button" class="line-next" data-action="fair-closing-next:'+page+'" aria-label="'+(last?'행사 마치기':'다음 대사')+'"><span aria-hidden="true">▼</span></button>';
   return '<div class="review-room" style="background-image:url(&quot;'+sceneArt[fair.room]+'&quot;)"></div>'+cast+
@@ -553,7 +553,7 @@ function familyFolio(history,album,extra=""){
   const allies=peopleInHouse();
   const relations=allies.map(id=>({name:servants[id].name,trust:state.people[id].toward,icon:"assets/staff/"+id+".png"}));
   const affinity=elizabethAffinity(state);
-  relations.push({name:"엘리자베스",trust:affinity,icon:elizabethPortrait(),affinity:true});
+  relations.push({name:"엘리자베스",trust:affinity,icon:portraits.엘리자베스,affinity:true});
   const relationshipRows=relations.map(({name,trust,icon,affinity})=>{
     const tier=trustTier(trust);
     const marks=[0,1,2,3].map(n=>'<i class="'+(n<=tier&&(!affinity||trust>0)?'filled':'')+'"></i>').join("");

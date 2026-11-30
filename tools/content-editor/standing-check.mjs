@@ -1,4 +1,4 @@
-// Protect the shared framing against changes to the age reference, camera pool, or face-size exception.
+// Protect the shared framing and the single Elizabeth cutout across all three years.
 import assert from "node:assert/strict";
 import {readFileSync,readdirSync} from "node:fs";
 import vm from "node:vm";
@@ -13,7 +13,7 @@ const dir=new URL("../../current/",import.meta.url);
 const files=Object.fromEntries(readdirSync(dir).filter(f=>f.endsWith(".js")).map(f=>[f,read(f)]));
 const model=catalog(files);
 const measurement=id=>model.fields.get("portrait:"+id).field.value;
-const npcs=["seb","agni","bard","finny","mey","owl","snake","soma","tanaka","lau","liz11","liz12","liz13"];
+const npcs=["seb","agni","bard","finny","mey","owl","snake","soma","tanaka","lau"];
 for(const [i,ciel] of ["ciel","ciel11","ciel12"].entries()){
   const ref=measurement(ciel),age=10+i,base=ref.height/186,windows=[];
   assert.equal(evalModel('cielStandingId('+age+')'),ciel);
@@ -21,9 +21,8 @@ for(const [i,ciel] of ["ciel","ciel11","ciel12"].entries()){
     const actor=measurement(id);
     const faceScale=base*(ref.jaw-ref.eye)/(actor.jaw-actor.eye);
     const level=base*(1-ref.eye/400)+(actor.height-ref.height)/215;
-    const special=id==="liz12"&&age===11;
-    const scale=special?faceScale*.93:Math.max(faceScale*(id.startsWith("liz")?1:1.08),level/(1-actor.eye/400));
-    const height=special?base*1.018:level+scale*actor.eye/400;
+    const scale=Math.max(faceScale*1.08,level/(1-actor.eye/400));
+    const height=level+scale*actor.eye/400;
     const fit=evalModel('standingGeometry(standingProfiles,"'+id+'",'+age+')');
     near(fit.scale,scale);near(fit.window,height);windows.push(height);
   }
@@ -31,7 +30,19 @@ for(const [i,ciel] of ["ciel","ciel11","ciel12"].entries()){
   near(evalModel('standingGeometry(standingProfiles,cielStandingId('+age+'),'+age+').scale'),base);
 }
 const profiles=model.groups.filter(g=>g.section==="standing");
-assert.equal(profiles.length,16);
+assert.equal(profiles.length,14);
+const lizProfiles=profiles.filter(g=>g.title.includes("엘리자베스"));
+assert.equal(lizProfiles.length,1);
+assert.equal(lizProfiles[0].title,"엘리자베스");
+assert.equal(lizProfiles[0].fields[0].image,"assets/portraits/elizabeth-12.webp");
+const liz=measurement("liz12"),middle=measurement("ciel11");
+const fixedHeight=evalModel("standingCamera(standingProfiles,11)")*middle.height/186*(middle.jaw-middle.eye)/(liz.jaw-liz.eye)*.93;
+for(const [i,key] of ["ciel","ciel11","ciel12"].entries()){
+  const age=10+i,ciel=measurement(key);
+  const fit=evalModel('standingGeometry(standingProfiles,"liz12",'+age+')');
+  near(fit.scale*evalModel('standingCamera(standingProfiles,'+age+')'),fixedHeight);
+  near(fit.window-fit.scale*liz.eye/400-ciel.height/186*(1-ciel.eye/400),(liz.height-middle.height)/215);
+}
 const seb=model.fields.get("portrait:seb").field;
 const change={...seb.value,height:190,eye:69.75,glow:0,crop:{x:45,y:20,size:37}};
 const updated=applyEdits(model,{version:model.version,changes:{[seb.id]:change}});

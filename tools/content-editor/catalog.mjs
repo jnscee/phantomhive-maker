@@ -214,8 +214,8 @@ export function catalog(files, publishedAssets = [], version = "") {
     const node=prop(profileTable,id);
     if(!profileTable||(!node&&!id.startsWith("extra-")))continue;
     const initial=node?readProfile(node):{...readProfile(prop(profileTable,"seb")),glow:null,crop:null};
-    const age={ciel:10,ciel11:11,ciel12:12,liz11:11,liz12:12,liz13:13}[id];
-    const name=value(prop(castNames,id))??(id.startsWith("liz")?"엘리자베스":"라우");
+    const age={ciel:10,ciel11:11,ciel12:12}[id];
+    const name=value(prop(castNames,id))??(id==="liz12"?"엘리자베스":"라우");
     const g=group("standing","portrait-"+id,name+(age?" "+age+"세":""),initial.height+" cm",{kind:"standing",id});
     const head=id==="seb"?"assets/portraits/sebastian-head.webp":"assets/portraits/heads/"+id+".webp";
     const field={id:"portrait:"+id,actor:id,type:"portrait",label:"스탠딩 설정",file:"standing.js",value:initial,

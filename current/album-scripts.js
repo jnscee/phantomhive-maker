@@ -6,7 +6,7 @@ let scriptShelf=null,scriptReplay=null,albumSection="cg";
 const scriptCharacters={
   "세바스찬":"assets/portraits/sebastian-head.webp","타나카":"assets/npc-tanaka.webp","피니안":"assets/npc-finny.webp",
   "메이린":"assets/npc-mey.webp","바르도":"assets/npc-bard.webp","스네이크":"assets/npc-snake.webp",
-  "소마":"assets/portraits/soma.webp","아그니":"assets/portraits/agni.webp","엘리자베스":"assets/portraits/elizabeth-garden-party.png","라우":"assets/npc-lau.webp"
+  "소마":"assets/portraits/soma.webp","아그니":"assets/portraits/agni.webp",get 엘리자베스(){return portraits.엘리자베스;},"라우":"assets/npc-lau.webp"
 };
 const scriptLabels={
   "인물별 회상":["Character memories","人物別回想"],
@@ -175,7 +175,7 @@ function showScriptReplay(host){
   clearTimeout(recruitTimer);if(last)stopRecruitAuto();
   const room=event.room||visitsVN[echo?visitRecollections[event.id].place:event.visitPlace]?.[0]||"library";
   const art=cue?.cg?"assets/endings/"+cue.cg+".webp":sceneArt[room]||sceneArt.library;
-  const cast=novelCast(cue,recruitArtwork(r.age))??(sceneStanding(person,"left",person==="엘리자베스"?elizabethPortrait(r.age):portraits[person],person==="엘리자베스"?elizabethAge(r.age):undefined)+sceneStanding("시엘","right",cielArt(r.age)));
+  const cast=novelCast(cue,recruitArtwork(r.age))??(sceneStanding(person,"left",portraits[person])+sceneStanding("시엘","right",cielArt(r.age)));
   const next=asking?"":'<button type="button" class="line-next" data-read="'+(last?"finish":"next")+'" aria-label="'+(last?"회상 마치기":"다음 대사")+'">▼</button>';
   const answers=asking?'<div class="answers" role="group" aria-label="대화 선택지">'+visitChoiceButtons(event,true)+'</div>':"";
   host.innerHTML='<div class="review-room" style="background-image:url(&quot;'+escapeHTML(art)+'&quot;)"></div>'+cast+
