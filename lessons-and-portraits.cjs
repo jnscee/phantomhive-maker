@@ -738,13 +738,15 @@ async function check(browserType){
           const art=image.getBoundingClientRect(),crop=image.parentElement.getBoundingClientRect();
           const scene=document.querySelector('#scene').getBoundingClientRect();
           const shelf=document.querySelector('.goods-list').getBoundingClientRect();
+          const talk=document.querySelector('.shop-talk').getBoundingClientRect();
           return {
             fullArt:art.width>0 && art.left>=crop.left-1 && art.right<=crop.right+1 && art.top>=crop.top-1 && art.bottom<=crop.bottom+1,
             onFrame:Math.abs(art.bottom-scene.bottom)<=2,
+            centered:Math.abs((art.left+art.right-talk.left-talk.right)/2)<=1,
             clearOfShelf:art.top>=shelf.bottom-1 || art.left>=shelf.right-1
           };
         });
-        assert.deepEqual(fit,{fullArt:true,onFrame:true,clearOfShelf:true});
+        assert.deepEqual(fit,{fullArt:true,onFrame:true,centered:true,clearOfShelf:true});
       }
       await checkShopPortrait();
       await page.mouse.move(0,0);
