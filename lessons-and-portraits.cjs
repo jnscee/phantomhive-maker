@@ -732,25 +732,27 @@ async function check(browserType){
       assert.ok((await page.locator('#sheet').evaluate(e=>+getComputedStyle(e).zIndex))>(await page.locator('#date').evaluate(e=>+getComputedStyle(e).zIndex)));
       await page.evaluate(()=>{tab='market';render();});
       assert.equal(await page.locator('.goods-ticket').count(),await page.evaluate(()=>Object.keys(marketGoods).length));
-      const lauFit=await page.locator('.lau-standing img').evaluate(async image=>{
-        await image.decode();
-        const art=image.getBoundingClientRect(),frame=image.parentElement.getBoundingClientRect();
-        const shelf=document.querySelector('.goods-list').getBoundingClientRect();
-        const phone=matchMedia('(orientation:portrait) and (max-width:650px)').matches;
-        const floor=phone?document.querySelector('.shop-purchase').getBoundingClientRect().top:
-          document.querySelector('.shop-talk').getBoundingClientRect().top;
-        const css=getComputedStyle(image);
-        return {width:art.width,contained:css.objectFit==='contain',bottomAligned:css.objectPosition==='50% 100%',
-          fits:art.left>=frame.left-1&&art.right<=frame.right+1,atFloor:Math.abs(Math.min(art.bottom,frame.bottom)-floor)<=2,
-          clearOfShelf:phone?frame.top>=shelf.bottom-1:frame.left>=shelf.right-1};
-      });
-      assert.ok(lauFit.width>0&&lauFit.contained&&lauFit.fits,JSON.stringify(lauFit));
-      assert.ok(lauFit.bottomAligned&&lauFit.atFloor&&lauFit.clearOfShelf,JSON.stringify(lauFit));
+      async function checkShopPortrait(){
+        const fit=await page.locator('.lau-standing img').evaluate(async image=>{
+          await image.decode();
+          const art=image.getBoundingClientRect(),crop=image.parentElement.getBoundingClientRect();
+          const scene=document.querySelector('#scene').getBoundingClientRect();
+          const shelf=document.querySelector('.goods-list').getBoundingClientRect();
+          return {
+            fullArt:art.width>0 && art.left>=crop.left-1 && art.right<=crop.right+1 && art.top>=crop.top-1 && art.bottom<=crop.bottom+1,
+            onFrame:Math.abs(art.bottom-scene.bottom)<=2,
+            clearOfShelf:art.top>=shelf.bottom-1 || art.left>=shelf.right-1
+          };
+        });
+        assert.deepEqual(fit,{fullArt:true,onFrame:true,clearOfShelf:true});
+      }
+      await checkShopPortrait();
       await page.mouse.move(0,0);
       assert.deepEqual(await buttonFinish(page.locator('.goods-ticket[aria-pressed="false"]').first()),baseFinish);
       assert.deepEqual(await buttonFinish(page.locator('.goods-ticket[aria-pressed="true"]')),activeFinish);
       const charmBefore=await page.evaluate(()=>state.stats.매력);
       await page.locator('[data-action="goods:birds"]').click();
+      await checkShopPortrait();
       await page.locator('[data-action="buy:birds"]').click();
       assert.ok(await page.evaluate(()=>state.stats.매력)>charmBefore);
       assert.equal(await page.locator('[data-action="shop-mode:sell"], [data-action^="shop-sell:"]').count(),0);

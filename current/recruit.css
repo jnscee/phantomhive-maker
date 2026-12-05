@@ -318,14 +318,15 @@ html[data-game-motion=gentle] #ciel-greet > .greeting-hop {
 #scene .lau-counter .goods-ticket img {grid-area:icon;width:min(52%,2.75rem);height:auto;aspect-ratio:1;object-fit:contain;image-rendering:pixelated}
 #scene .lau-counter .goods-ticket b {grid-area:name;font-size:.8rem;line-height:1.12;word-break:keep-all;overflow-wrap:anywhere}
 #scene .lau-counter .goods-ticket strong {grid-area:price;font-size:.9rem;line-height:1.1}
+/* The shop sheet meets the iris frame. Keep its portrait outside the scrolling counter. */
 #scene[data-mode=market] .lau-standing {
-  grid-area:1/2/3/3;inset:auto auto calc(-1 * var(--counter-gap) - 1px) 50%;translate:-50% 0;
-  display:flex;flex-direction:column;align-items:center;justify-content:safe flex-end;
-  width:100%;height:min(100%,var(--window-height));
+  position:absolute;inset:auto max(5%,calc(50% - 36rem)) 0 auto;z-index:0;
+  display:flex;align-items:flex-end;justify-content:flex-end;
+  width:min(38%,25rem);height:min(var(--window-height),76%);
 }
 #scene[data-mode=market] .lau-standing > img[data-portrait=lau] {
-  position:static;translate:none;flex:none;object-position:center bottom;
-  width:auto;height:auto;max-height:min(calc(var(--cast-unit) * var(--figure-scale)),150%);
+  position:static;translate:none;object-position:center bottom;
+  width:auto;height:auto;max-height:100%;
 }
 .lau-counter .shop-details {grid-area:3/2;z-index:1;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:.45rem;min-width:0;width:min(100%,24rem);justify-self:end}
 #scene .lau-counter .shop-talk {
@@ -374,10 +375,13 @@ html[data-game-motion=gentle] #ciel-greet > .greeting-hop {
   #scene[data-mode=market] .lau-counter .goods-list {grid-area:2/1/3/-1;max-height:none}
   .lau-counter .shop-details {display:contents}
   .lau-counter .shop-talk {grid-area:3/1;align-self:end}
-  .lau-counter .shop-purchase {grid-area:4/1/5/-1;position:relative;z-index:1;width:100%}
+  #scene[data-mode=market] .shop-purchase {
+    grid-area:4/1/5/-1;width:min(100%,max(65%,11rem));
+  }
+  /* Leave space beside the two cards for the portrait fixed to the frame. */
+  .lau-counter::after {content:"";grid-area:3/2/5/3;min-height:25svh;pointer-events:none}
   #scene[data-mode=market] .lau-standing {
-    grid-area:3/2;position:relative;inset:auto;align-self:end;translate:0 calc(var(--counter-gap) + 1px);
-    width:100%;height:min(var(--window-height),25svh);z-index:0;
+    right:8%;width:39%;height:min(var(--window-height),25svh);
   }
 }
 @media(orientation:landscape) and (max-height:530px) {
