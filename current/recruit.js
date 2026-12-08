@@ -326,13 +326,13 @@ function setArtOnly(stage,hidden){
     toggle.title=hidden?"대화창 다시 표시 (H)":"대화창 숨기기 (H)";
   }
 }
-function cielPortraitScale(age){return String(standingProfiles[cielStandingId(age)].height/186);}
+function cielPortraitScale(age){return String(standingGeometry(standingProfiles,cielStandingId(age)).scale);}
 function setPortraitAge(stage,age){
   // Undated album scenes still need a camera scale for the other actors.
   const ageIndex=Math.max(10,Math.min(12,age??10));
   stage.dataset.castAge=age===null?"unknown":String(ageIndex);
   stage.style.setProperty("--ciel-scale",cielPortraitScale(ageIndex));
-  stage.style.setProperty("--cast-camera",String(standingCamera(standingProfiles,ageIndex)));
+  stage.style.setProperty("--cast-camera",String(standingCamera(standingProfiles)));
   const ciel=standingProfiles[cielStandingId(ageIndex)];
   stage.style.setProperty("--home-halo",standingHalo(ciel.glow,ciel.glowTransparency));
 }
@@ -341,7 +341,7 @@ function framedStanding(name,src,classes,profile=name,actorId){
   const id=actorId&&!["ciel","ciel11","ciel12"].includes(actorId)?actorId:
     name==="시엘"?cielStandingId(age):name==="라우"?"lau":name==="엘리자베스"?"liz"+profile.slice(-2):
     Object.keys(recruitNames).find(key=>recruitNames[key]===name);
-  const fit=standingGeometry(standingProfiles,id??"seb",age);
+  const fit=standingGeometry(standingProfiles,id??"seb");
   const glow=standingProfiles[id]?.glow;
   const portraitId=name==="시엘"?' data-portrait="ciel"':id==="lau"?' data-portrait="lau"':"";
   const halo=glow==null?"":";--portrait-halo:"+standingHalo(glow,standingProfiles[id].glowTransparency);

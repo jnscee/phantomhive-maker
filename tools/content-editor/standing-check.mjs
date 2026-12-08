@@ -1,4 +1,4 @@
-// Protect the shared framing against changes to the age reference, camera pool, or face-size exception.
+// Check the shipped cast against the same ground line and camera as the story renderer.
 import assert from "node:assert/strict";
 import {readFileSync,readdirSync} from "node:fs";
 import vm from "node:vm";
@@ -12,35 +12,72 @@ const near=(actual,expected)=>assert.ok(Math.abs(actual-expected)<1e-9,actual+" 
 const dir=new URL("../../current/",import.meta.url);
 const files=Object.fromEntries(readdirSync(dir).filter(f=>f.endsWith(".js")).map(f=>[f,read(f)]));
 const model=catalog(files);
-const measurement=id=>model.fields.get("portrait:"+id).field.value;
-const npcs=["seb","agni","bard","finny","mey","owl","snake","soma","tanaka","lau","liz11","liz12","liz13"];
-for(const [i,ciel] of ["ciel","ciel11","ciel12"].entries()){
-  const ref=measurement(ciel),age=10+i,base=ref.height/186,windows=[];
-  assert.equal(evalModel('cielStandingId('+age+')'),ciel);
-  for(const id of npcs){
-    const actor=measurement(id);
-    const faceScale=base*(ref.jaw-ref.eye)/(actor.jaw-actor.eye);
-    const level=base*(1-ref.eye/400)+(actor.height-ref.height)/215;
-    const special=id==="liz12"&&age===11;
-    const scale=special?faceScale*.93:Math.max(faceScale*(id.startsWith("liz")?1:1.08),level/(1-actor.eye/400));
-    const height=special?base*1.018:level+scale*actor.eye/400;
-    const fit=evalModel('standingGeometry(standingProfiles,"'+id+'",'+age+')');
-    near(fit.scale,scale);near(fit.window,height);windows.push(height);
-  }
-  near(evalModel('standingCamera(standingProfiles,'+age+')'),Math.min(1,.91/Math.max(...windows)));
-  near(evalModel('standingGeometry(standingProfiles,cielStandingId('+age+'),'+age+').scale'),base);
-}
 const profiles=model.groups.filter(g=>g.section==="standing");
 assert.equal(profiles.length,16);
+const roster=Object.fromEntries(profiles.map(({fields:[field]})=>[field.actor,field.value]));
+const geometry=evalModel("standingGeometry"),cameraFor=evalModel("standingCamera");
+const cielAt=evalModel("cielStandingId");
+
+function checkFraming(cast){
+  const camera=cameraFor(cast,10);
+  assert.ok(camera>0&&camera<=1);
+  let previousCiel=null;
+  for(const [i,expected] of ["ciel","ciel11","ciel12"].entries()){
+    const age=10+i,ciel=cielAt(age);
+    assert.equal(ciel,expected);
+    near(cameraFor(cast,age),camera);
+    const frames={};
+    let leastCrop=Infinity;
+    for(const [id,actor] of Object.entries(cast)){
+      const {scale,window}=geometry(cast,id,age);
+      assert.ok(window>0&&Number.isFinite(scale)&&scale+1e-9>=window,id+" must reach the common baseline");
+      assert.ok(camera*window<=1+1e-9,id+" must fit in the scene");
+      const crown=actor.crown??0;
+      frames[id]={
+        head:camera*scale*(actor.jaw-crown)/400,
+        top:camera*(window-scale*crown/400)
+      };
+      assert.ok(frames[id].head>0&&frames[id].top>=frames[id].head,id+" must show its whole head");
+      leastCrop=Math.min(leastCrop,scale-window);
+    }
+    near(leastCrop,0);
+    const ref=frames[ciel],cm=ref.head/23;
+    for(const [id,actor] of Object.entries(cast)){
+      near(frames[id].head,ref.head);
+      near((frames[id].top-ref.top)/cm,actor.height-cast[ciel].height);
+    }
+    if(previousCiel){
+      near(ref.head,previousCiel.head);
+      near((ref.top-previousCiel.top)/cm,cast[ciel].height-previousCiel.height);
+    }
+    previousCiel={...ref,height:cast[ciel].height};
+  }
+}
+checkFraming(roster);
+assert.equal(roster.ciel12.height,152);
+for(const age of [10,11,12]){
+  assert.equal(roster["liz"+(age+1)].height-roster[cielAt(age)].height,4);
+}
+const edited=structuredClone(roster);
+edited.seb.height+=6;
+edited.liz12.crown+=8;
+edited.ciel11.jaw-=4;
+checkFraming(edited);
+const legacy=structuredClone(roster);
+for(const actor of Object.values(legacy))delete actor.crown;
+checkFraming(legacy);
 const seb=model.fields.get("portrait:seb").field;
 const change={...seb.value,height:190,eye:69.75,glow:0,crop:{x:45,y:20,size:37}};
 const updated=applyEdits(model,{version:model.version,changes:{[seb.id]:change}});
 assert.deepEqual(Object.keys(updated),["standing.js"]);
 assert.deepEqual(catalog({...files,...updated}).fields.get(seb.id).field.value,change);
-for(const invalid of [{eye:change.jaw},{jaw:401},{height:0},{crop:{x:-1,y:20,size:37}},{glow:81}]){
+const {crown,...oldDraft}=change;
+const restored=applyEdits(model,{version:model.version,changes:{[seb.id]:oldDraft}});
+assert.equal(catalog({...files,...restored}).fields.get(seb.id).field.value.crown,crown);
+for(const invalid of [{crown:-1},{crown:change.eye+1},{eye:change.jaw},{jaw:401},{height:0},{crop:{x:-1,y:20,size:37}},{glow:81}]){
   assert.throws(()=>applyEdits(model,{version:model.version,changes:{[seb.id]:{...change,...invalid}}}));
 }
-console.log("PASS standing: all original ages, NPC proportions, shared camera, Elizabeth pairing and edit round trip");
+console.log("PASS standing: matching heads, height differences, shared camera and baseline across ages, legacy and edited profiles");
 
 assert.equal(evalModel("standingHalo(24)"),"drop-shadow(0 0 7px #eff8ff16) drop-shadow(0 0 24px #c1e4ff27)");
 assert.equal(evalModel("standingHalo(48,84.7)"),"drop-shadow(0 0 14px #eff8ff16) drop-shadow(0 0 48px #c1e4ff27)");

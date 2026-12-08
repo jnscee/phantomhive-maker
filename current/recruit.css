@@ -23,9 +23,6 @@
   position:absolute;top:0;left:50%;translate:-50% 0;
   width:auto;max-width:none;height:calc(var(--cast-unit) * var(--figure-scale));
 }
-#scene .standing-window > img[data-portrait=lau] {
-  max-width:100%;object-fit:contain;object-position:center top;
-}
 #scene #conversation:not([data-review=true]) > .standing-window {
   position:absolute;bottom:1%;width:44%;max-width:none;translate:-50% 0;margin:0;
 }
@@ -39,6 +36,33 @@
   #scene #conversation:not([data-review=true]) > .standing-window {
     position:relative;inset:auto;grid-area:1/1;align-self:end;min-height:0;
     width:47%;margin-inline:2%;translate:none;
+  }
+}
+
+/* Frame both cutouts against the space above the current line of dialogue.
+   Their shared baseline extends into the card, so longer text raises both together. */
+@media (min-width:701px) and (orientation:landscape), (min-width:961px) and (orientation:portrait) {
+  #scene #conversation:not([hidden]):not([data-review=true]):has(> .standing-window.cast):has(> article.dialogue):not(:has(> .answers:not([hidden]))) {
+    display:grid;grid-template:minmax(0,1fr) auto / minmax(0,1fr);
+    padding-bottom:var(--reading-bottom);
+  }
+  #scene #conversation:not([data-review=true]):has(> .standing-window.cast):not(:has(> .answers:not([hidden]))) > article.dialogue {
+    position:relative;grid-area:2/1;inset:auto;justify-self:center;
+    min-height:min(9.25rem,calc(var(--portrait-scene-height) * .34));
+    max-height:calc(var(--portrait-scene-height) * .45);
+  }
+  #scene #conversation:not([data-review=true]):has(> article.dialogue) > .standing-window.cast {
+    --reading-zoom:min(calc(var(--portrait-height) * var(--standing-zoom)),136%);
+    grid-area:1/1/2/2;bottom:calc(98% - var(--reading-zoom) * .91);
+    height:calc(var(--reading-zoom) * var(--cast-camera,1) * var(--figure-height));
+  }
+  #scene #conversation:not([data-review=true]):has(> article.dialogue) > .standing-window.cast > img {
+    height:calc(100% * var(--figure-scale) / var(--figure-height));
+  }
+}
+@media (min-width:701px) and (orientation:landscape) and (max-height:550px) {
+  #scene #conversation:not([data-review=true]):has(> .standing-window.cast):not(:has(> .answers:not([hidden]))) > article.dialogue {
+    min-height:min(7rem,calc(var(--portrait-scene-height) * .34));
   }
 }
 
@@ -331,7 +355,7 @@ html[data-game-motion=gentle] #ciel-greet > .greeting-hop {
 }
 #scene[data-mode=market] .lau-standing > img[data-portrait=lau] {
   grid-column:2;place-self:end center;position:static;translate:none;object-position:center bottom;
-  width:auto;height:auto;max-height:100%;
+  width:auto;height:auto;max-width:100%;max-height:100%;object-fit:contain;
 }
 .lau-counter .shop-details {grid-area:3/2;z-index:1;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:.45rem;min-width:0;width:min(100%,24rem);justify-self:end}
 #scene .lau-counter .shop-talk {

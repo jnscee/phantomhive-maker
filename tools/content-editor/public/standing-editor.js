@@ -55,7 +55,10 @@ function standingPair(actor){
 function drawStandingEditor(panel,field){
   const id=field.actor,roster=standingFields();
   const fields=new Map(roster.map(f=>[f.actor,f]));
-  const profile=()=>value(field);
+  function profile(f=field){
+    const p=value(f);
+    return p.crown===undefined&&f.value.crown!==undefined?{...p,crown:f.value.crown}:p;
+  }
   const ageForCiel={ciel:10,ciel11:11,ciel12:12};
   if(isCielArt(id))standingView.age=ageForCiel[id];
   if(standingView.partner===id||isCielArt(standingView.partner))standingView.partner="auto";
@@ -64,7 +67,7 @@ function drawStandingEditor(panel,field){
   const stage=node("section",undefined,"portrait-work");
   const board=node("div",undefined,"portrait-board");
   const canvas=node("canvas");
-  canvas.setAttribute("aria-label","스탠딩 원본과 눈·턱 기준점");
+  canvas.setAttribute("aria-label","스탠딩 원본과 정수리·눈·턱 기준점");
   board.append(canvas);
   const controls=node("div",undefined,"portrait-controls");
   stage.append(board,controls);
@@ -74,10 +77,10 @@ function drawStandingEditor(panel,field){
   title.append(node("h3","스탠딩 원본"),button("이미지 교체",()=>upload.click()),upload);
   controls.append(title,node("small",field.image,"muted"));
   const tools=node("div",undefined,"portrait-tools");
-  controls.append(tools,node("small","눈 또는 턱을 선택한 뒤 원본에서 해당 위치를 찍으세요.","muted"));
+  controls.append(tools,node("small","기준점을 선택한 뒤 원본에서 위치를 찍으세요. 정수리는 모자나 리본 아래 머리의 꼭대기에 맞추세요.","muted"));
   let tool="eye",art=null,crop=null,drag=null;
   const toolButtons=new Map();
-  for(const [key,label] of [["eye","눈 지정"],["jaw","턱 지정"],["crop","두상 크롭"]]){
+  for(const [key,label] of [["crown","정수리 지정"],["eye","눈 지정"],["jaw","턱 지정"],["crop","두상 크롭"]]){
     const b=button(label,()=>setTool(key));toolButtons.set(key,b);tools.append(b);
   }
   const measures=node("div",undefined,"portrait-numbers");
@@ -85,17 +88,18 @@ function drawStandingEditor(panel,field){
   const inputs={};
   function number(key,label,min,max){
     const el=node("input");el.type="number";el.min=min;el.max=max;el.step=".01";
-    el.value=profile()[key];inputs[key]=el;labeled(measures,label,el);
+    inputs[key]=el;labeled(measures,label,el);
     el.onchange=()=>{
       const n=el.valueAsNumber,p=profile();
-      if(!el.checkValidity()||!Number.isFinite(n)||(key==="eye"&&n>p.jaw-1)||(key==="jaw"&&n<p.eye+1)){
-        status("턱은 눈보다 1 px 이상 아래에 있어야 합니다. 입력 범위도 확인해 주세요.",true);
-        el.value=p[key];return;
+      if(!el.checkValidity()||!Number.isFinite(n)){
+        status(label+"의 입력 범위는 "+el.min+"~"+el.max+"입니다.",true);
+        el.value=p[key]??"";return;
       }
       edit({[key]:n});
     };
   }
   number("height","키 (cm)",50,260);
+  number("crown","정수리 높이 (px)",0,398);
   number("eye","눈 높이 (px)",0,398);
   number("jaw","턱 높이 (px)",1,400);
   const distance=node("p",undefined,"muted");
@@ -159,7 +163,11 @@ function drawStandingEditor(panel,field){
   }
   function sync(){
     const p=profile();
-    for(const [key,el] of Object.entries(inputs))el.value=p[key];
+    inputs.crown.max=p.eye;
+    inputs.eye.min=p.crown??0;
+    inputs.eye.max=Math.min(398,p.jaw-1);
+    inputs.jaw.min=p.eye+1;
+    for(const [key,el] of Object.entries(inputs))el.value=p[key]??"";
     distance.textContent="원본을 높이 400 px로 환산 · 눈에서 턱까지 "+roundPoint(p.jaw-p.eye)+" px";
     transparency.value=p.glowTransparency??defaultGlowTransparency;
     transparency.disabled=p.glow===null;
@@ -185,12 +193,16 @@ function drawStandingEditor(panel,field){
       return;
     }
     const p=profile();
-    for(const [key,color] of [["eye","#79edf1"],["jaw","#ffc782"]]){
-      const x=p[key+"X"]*w/100,y=p[key]*h/400;
+    for(const [key,label,color] of [["crown","정수리","#b4ed97"],["eye","눈","#79edf1"],["jaw","턱","#ffc782"]]){
+      if(p[key]===undefined)continue;
+      const y=p[key]*h/400;
       ctx.strokeStyle=color;ctx.lineWidth=key===tool?2.5:1.25;
       ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();
-      ctx.beginPath();ctx.arc(x,y,6,0,2*Math.PI);ctx.fillStyle="#171820";ctx.fill();ctx.stroke();
-      ctx.fillStyle=color;ctx.font="bold 14px sans-serif";ctx.fillText(key==="eye"?"눈":"턱",5,Math.max(15,y-4));
+      if(key!=="crown"){
+        const x=p[key+"X"]*w/100;
+        ctx.beginPath();ctx.arc(x,y,6,0,2*Math.PI);ctx.fillStyle="#171820";ctx.fill();ctx.stroke();
+      }
+      ctx.fillStyle=color;ctx.font="bold 14px sans-serif";ctx.fillText(label,5,Math.max(15,y-4));
     }
   }
   function place(event){
@@ -202,11 +214,13 @@ function drawStandingEditor(panel,field){
       crop={...crop,x,y:roundPoint(y*100)};cropState.textContent="적용 전";paint();return;
     }
     const p=profile();
-    const v=roundPoint(tool==="eye"?clampPoint(y*400,0,398):clampPoint(y*400,1,400));
+    if(tool==="crown"){edit({crown:roundPoint(Math.min(y*400,p.eye))});return;}
+    const minEye=p.crown??0;
+    const v=roundPoint(tool==="eye"?clampPoint(y*400,minEye,398):clampPoint(y*400,minEye+1,400));
     const patch={[tool+"X"]:x,[tool]:v};
     const distance=p.jaw-p.eye;
     if(tool==="eye"&&v>p.jaw-1)patch.jaw=roundPoint(Math.min(400,v+distance));
-    if(tool==="jaw"&&v<p.eye+1)patch.eye=roundPoint(Math.max(0,v-distance));
+    if(tool==="jaw"&&v<p.eye+1)patch.eye=roundPoint(Math.max(minEye,v-distance));
     edit(patch);
   }
   canvas.onpointerdown=e=>{
@@ -247,7 +261,7 @@ function drawStandingEditor(panel,field){
       }
       await storePicture(field.image,blob);
       await loadArt();compare();
-      status("스탠딩을 교체했습니다. 새 원본에서 눈과 턱 위치를 확인해 주세요.");
+      status("스탠딩을 교체했습니다. 새 원본에서 정수리·눈·턱 위치를 확인해 주세요.");
     }finally{URL.revokeObjectURL(temp);}
   });
 
@@ -265,14 +279,14 @@ function drawStandingEditor(panel,field){
   comparison.append(lineup);root.append(comparison);
   const castElements=new Map();
   function compare(){
-    const profiles=Object.fromEntries(roster.map(f=>[f.actor,value(f)]));
-    const camera=standingCamera(profiles,standingView.age);
+    const profiles=Object.fromEntries(roster.map(f=>[f.actor,profile(f)]));
+    const {figures,camera}=standingLayout(profiles);
     cameraLabel.textContent="공통 카메라 ×"+camera.toFixed(3);
     const pair=standingPair(id);
     const ids=[...new Set(["ciel","ciel11","ciel12",pair.left,pair.right])];
     for(const [key,figure] of castElements)if(!ids.includes(key)){figure.remove();castElements.delete(key);}
     for(const key of ids){
-      const f=fields.get(key),p=profiles[key],fit=standingGeometry(profiles,key,standingView.age);
+      const f=fields.get(key),p=profiles[key],fit=figures[key];
       let fig=castElements.get(key);
       if(!fig){
         fig=node("figure");const win=node("div");win.append(node("img"));fig.append(win,node("figcaption"));
