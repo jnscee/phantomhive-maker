@@ -329,7 +329,7 @@ html[data-game-motion=gentle] #ciel-greet > .greeting-hop {
     grid-template-columns:repeat(2,minmax(0,1fr));
   }
   #scene #conversation[data-sebastian-frame]:not([data-review=true]):has(> .cast-right [data-portrait=ciel]) > .answers[role=group]:not([hidden]) {
-    width:54%;max-height:43%;top:5%;right:10%;
+    width:52%;max-height:43%;top:5%;right:12%;
   }
   #scene[data-story=true]:has(#conversation > .answers:not([hidden])) > #dialogue-visibility {
     top:2%;right:3%;
@@ -581,7 +581,7 @@ html:lang(en) #calendar .card-bank .lesson:not(.visit-card) .planner-icon {
   }
   #scene[data-story=true]:has(#conversation > .answers:not([hidden])) > #dialogue-visibility {top:2%;right:3%}
   #scene #conversation[data-sebastian-frame]:not([data-review=true]):has(> .cast-right [data-portrait=ciel]) > .answers[role=group]:not([hidden]) {
-    top:12%;right:1%;width:58%;
+    top:13%;right:1%;width:58%;
   }
   #scene #conversation[data-sebastian-frame]:has(> .cast-right [data-portrait=ciel]) > .answers[role=group] > button {
     padding-block:2px;line-height:1.2;
