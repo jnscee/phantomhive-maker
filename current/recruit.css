@@ -58,8 +58,11 @@
 @media (max-width:960px) and (orientation:portrait) {
   #scene #conversation[data-sebastian-frame] > .standing-window.cast-right:has(> [data-portrait=ciel]),
   #scene[data-cast-age="12"] #conversation > .standing-window.cast-right:has(> [data-portrait=ciel]) {left:72%}
+  #scene #conversation:has(> .cast-left [data-portrait=elizabeth]) {
+    --cast-unit:min(calc(var(--portrait-scene-height) * .995 / var(--standing-frame-height,1)),calc(var(--portrait-scene-width) * 1.98));
+  }
   /* Elizabeth's three-quarter pose leans toward Ciel at this age. */
-  #scene[data-cast-age="11"] #conversation:has(> .cast-left [data-portrait=elizabeth]) > .cast-left {left:19%}
+  #scene[data-cast-age="11"] #conversation:has(> .cast-left [data-portrait=elizabeth]) > .cast-left {left:17%}
   #scene[data-cast-age="11"] #conversation:has(> .cast-left [data-portrait=elizabeth]) > .cast-right {left:81%}
 }
 /* Leave space beside the reading card for the shorter character's face. */
@@ -326,7 +329,7 @@ html[data-game-motion=gentle] #ciel-greet > .greeting-hop {
     grid-template-columns:repeat(2,minmax(0,1fr));
   }
   #scene #conversation[data-sebastian-frame]:not([data-review=true]):has(> .cast-right [data-portrait=ciel]) > .answers[role=group]:not([hidden]) {
-    width:57%;max-height:43%;top:13%;right:2%;
+    width:54%;max-height:43%;top:5%;right:10%;
   }
   #scene[data-story=true]:has(#conversation > .answers:not([hidden])) > #dialogue-visibility {
     top:2%;right:3%;
@@ -575,6 +578,13 @@ html:lang(en) #calendar .card-bank .lesson:not(.visit-card) .planner-icon {
 @media (max-width:360px) and (orientation:portrait) {
   #scene #conversation:not([data-review=true]):has(> .cast-right [data-portrait=ciel]) > .answers[role=group]:not([hidden]) {
     width:56%;max-height:48%;top:14%;right:1%;
+  }
+  #scene[data-story=true]:has(#conversation > .answers:not([hidden])) > #dialogue-visibility {top:2%;right:3%}
+  #scene #conversation[data-sebastian-frame]:not([data-review=true]):has(> .cast-right [data-portrait=ciel]) > .answers[role=group]:not([hidden]) {
+    top:12%;right:1%;width:58%;
+  }
+  #scene #conversation[data-sebastian-frame]:has(> .cast-right [data-portrait=ciel]) > .answers[role=group] > button {
+    padding-block:2px;line-height:1.2;
   }
   #impact-summary .impact-arrow {display:inline;font-size:1.2em}
   #impact-summary .impact-label {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
