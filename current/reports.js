@@ -295,3 +295,61 @@ const pupilReplies={
 function lessonPlayback(id,grade,variant){
   return choreography[id][4]+" "+pupilReplies[grade][Number(Boolean(variant))];
 }
+
+// Keep a short result together. Split longer results at item boundaries using
+// their rendered height, including translated labels and wrapped milestones.
+function observeImpactSummaries(stage,host){
+  let card=null,items=[],starts=[0],page=0,readingIndex=0;
+  const changes=new MutationObserver(fit);
+  function showPage(number){
+    page=Math.max(0,Math.min(number,starts.length-1));
+    const end=starts[page+1]??items.length;
+    items.forEach((item,i)=>{item.hidden=i<starts[page]||i>=end;});
+    const nav=card.querySelector(".impact-pages");
+    nav.hidden=starts.length===1;
+    nav.querySelector('[data-impact-page="prev"]').disabled=page===0;
+    nav.querySelector('[data-impact-page="next"]').disabled=page===starts.length-1;
+    nav.querySelector("output").textContent=(page+1)+" / "+starts.length;
+  }
+  function fit(){
+    if(!card?.isConnected||!card.clientHeight)return;
+    const body=card.querySelector(".impact-scroll"),nav=card.querySelector(".impact-pages");
+    items=Array.from(body.querySelectorAll("li,.impact-notes > span,p"));
+    for(const item of items)item.hidden=false;
+    nav.hidden=true;
+    starts=[0];
+    const fits=()=>body.scrollHeight<=body.clientHeight;
+    if(!fits()){
+      nav.hidden=false;
+      for(const item of items)item.hidden=true;
+      for(let i=0;i<items.length;i++){
+        items[i].hidden=false;
+        const start=starts[starts.length-1];
+        if(i>start&&!fits()){
+          for(let j=start;j<i;j++)items[j].hidden=true;
+          starts.push(i);
+        }
+      }
+    }
+    showPage(starts.filter(start=>start<=readingIndex).length-1);
+  }
+  function attach(){
+    const next=host.querySelector(":scope > #impact-summary");
+    if(next===card)return;
+    changes.disconnect();
+    card=next;items=[];starts=[0];page=0;readingIndex=0;
+    if(!card)return;
+    changes.observe(card.querySelector(".impact-scroll"),{subtree:true,childList:true,characterData:true});
+    card.querySelector(".impact-pages").addEventListener("click",event=>{
+      const button=event.target.closest("[data-impact-page]");
+      if(!button||button.disabled)return;
+      showPage(page+(button.dataset.impactPage==="next"?1:-1));
+      readingIndex=starts[page];
+    });
+    fit();
+  }
+  new MutationObserver(attach).observe(host,{childList:true});
+  new MutationObserver(fit).observe(stage,{attributes:true,attributeFilter:["data-art-only"]});
+  new ResizeObserver(fit).observe(stage);
+  document.fonts?.addEventListener("loadingdone",fit);
+}

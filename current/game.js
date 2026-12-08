@@ -61,6 +61,7 @@ let selectedSlot=0;
 let editingVisit=false;
 const $=id=>document.getElementById(id);
 observePortraitStage($("scene"));
+observeImpactSummaries($("scene"),$("conversation"));
 function illnessLimits(run){
   const stamina=Math.round(65+25*run.stats.체력/statMax("체력")+10*run.hp/100);
   const spirit=Math.round(65+35*run.motivation/100);
@@ -412,7 +413,9 @@ function impactMarkup(impact){
   const blocks='<ul>'+lines+'</ul>'+milestones+(!lines&&!notes.size?'<p>능력치 변화 없음</p>':'');
   const visitResult=impact.next==="visit" || (impact.next==="term-close" && state.sequence?.readingVisitOutcome);
   const heading=visitResult?"자유행동 결과":(impact.monthlyIncident||impact.setback)?"사건 결과":"선택 결과";
-  return '<article id="impact-summary" class="dialogue" aria-label="'+heading+'"><header>'+heading+'</header><div class="impact-scroll">'+blocks+'</div>'+btn("확인","impact-close",false,"primary")+'</article>';
+  const pages='<div class="impact-pages" hidden><button type="button" data-impact-page="prev"><span class="impact-label">이전</span><span class="impact-arrow" aria-hidden="true">‹</span></button>'+
+    '<output aria-live="polite"></output><button type="button" data-impact-page="next"><span class="impact-label">다음</span><span class="impact-arrow" aria-hidden="true">›</span></button></div>';
+  return '<article id="impact-summary" class="dialogue" aria-label="'+heading+'"><header>'+heading+'</header><div class="impact-scroll">'+blocks+'</div><footer>'+pages+btn("확인","impact-close",false,"primary")+'</footer></article>';
 }
 function choose(index){
   const event=pendingEvent();

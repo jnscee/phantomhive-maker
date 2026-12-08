@@ -41,13 +41,14 @@ function checkFraming(cast){
       leastCrop=Math.min(leastCrop,scale-window);
     }
     near(leastCrop,0);
-    const ref=frames[ciel],cm=ref.head/23;
+    const ref=frames[ciel],cm=frames.seb.head/23;
+    const magnification={ciel:1.12,ciel11:1.14,ciel12:1.18};
     for(const [id,actor] of Object.entries(cast)){
-      near(frames[id].head,ref.head);
+      near(frames[id].head,frames.seb.head*(magnification[id]??1));
       near((frames[id].top-ref.top)/cm,actor.height-cast[ciel].height);
     }
     if(previousCiel){
-      near(ref.head,previousCiel.head);
+      assert.ok(ref.head>previousCiel.head);
       near((ref.top-previousCiel.top)/cm,cast[ciel].height-previousCiel.height);
     }
     previousCiel={...ref,height:cast[ciel].height};
@@ -77,7 +78,7 @@ assert.equal(catalog({...files,...restored}).fields.get(seb.id).field.value.crow
 for(const invalid of [{crown:-1},{crown:change.eye+1},{eye:change.jaw},{jaw:401},{height:0},{crop:{x:-1,y:20,size:37}},{glow:81}]){
   assert.throws(()=>applyEdits(model,{version:model.version,changes:{[seb.id]:{...change,...invalid}}}));
 }
-console.log("PASS standing: matching heads, height differences, shared camera and baseline across ages, legacy and edited profiles");
+console.log("PASS standing: calibrated Ciel heads, height differences, shared camera and baseline across ages, legacy and edited profiles");
 
 assert.equal(evalModel("standingHalo(24)"),"drop-shadow(0 0 7px #eff8ff16) drop-shadow(0 0 24px #c1e4ff27)");
 assert.equal(evalModel("standingHalo(48,84.7)"),"drop-shadow(0 0 14px #eff8ff16) drop-shadow(0 0 48px #c1e4ff27)");

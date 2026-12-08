@@ -22,19 +22,21 @@ const standingProfiles={
 };
 const guestStandingArt={lau:"assets/npc-lau.webp",liz11:"assets/npc-lizzy-11.webp",liz12:"assets/portraits/elizabeth-12.webp",liz13:"assets/npc-lizzy.webp"};
 function cielStandingId(age){return age>=12?"ciel12":age===11?"ciel11":"ciel";}
-// At this zoom one stage unit is 100 cm. Each cutout gets the same 23 cm
-// crown-to-chin length. Only its placement depends on the character's height.
+// Each stage unit represents 100 cm. Ciel's progressively narrower portraits
+// need more magnification to match the painted head width of the adult cast.
+const cielPortraitMagnification={ciel:1.12,ciel11:1.14,ciel12:1.18};
 function standingLayout(profiles){
   const figures={};
   let highestBottom=-Infinity,lowestChin=Infinity,highestTop=-Infinity;
   for(const [id,actor] of Object.entries(profiles)){
     const crown=actor.crown??0;
-    const cmPerPixel=23/(actor.jaw-crown);
+    const headHeight=23*(cielPortraitMagnification[id]??1);
+    const cmPerPixel=headHeight/(actor.jaw-crown);
     const canvasHeight=400*cmPerPixel;
     const top=actor.height+crown*cmPerPixel;
     figures[id]={scale:canvasHeight/100,window:top/100};
     highestBottom=Math.max(highestBottom,top-canvasHeight);
-    lowestChin=Math.min(lowestChin,actor.height-23);
+    lowestChin=Math.min(lowestChin,actor.height-headHeight);
     highestTop=Math.max(highestTop,top);
   }
   // Crop all torsos at one world height. Keep even the shortest face visible

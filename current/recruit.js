@@ -264,17 +264,38 @@ function observePortraitStage(stage){
   function frameCast(host){
     const figures=host.querySelectorAll(":scope > .standing-window");
     if(!figures.length)return;
-    let height=standingGeometry(standingProfiles,"seb").window;
+    const sebastian=standingGeometry(standingProfiles,"seb").window;
+    let height=sebastian;
     for(const figure of figures){
       height=Math.max(height,Number(figure.style.getPropertyValue("--figure-height")));
     }
     host.style.setProperty("--standing-frame-height",String(height));
+    // The painted hair starts below the top of Sebastian's transparent canvas.
+    const hasSebastian=host.querySelector(":scope > .standing-window > [data-portrait=seb]");
+    host.toggleAttribute("data-sebastian-frame",Boolean(hasSebastian)&&height===sebastian);
   }
   for(const host of [conversation,stage.querySelector("#opening-cast")]){
     if(!host)continue;
     new MutationObserver(()=>frameCast(host)).observe(host,{childList:true});
     frameCast(host);
   }
+  // A long translation can outgrow the narrow two-shot card. Give it the full
+  // reading width when needed so the final action stays with the reply.
+  let readingFrame=0;
+  function fitReadingCard(){
+    if(readingFrame)return;
+    readingFrame=requestAnimationFrame(()=>{
+      readingFrame=0;
+      if(!conversation.hasAttribute("data-sebastian-frame"))return;
+      const card=conversation.querySelector(":scope > article.dialogue:not(#impact-summary)");
+      if(!card||!card.clientHeight||conversation.querySelector(":scope > .answers:not([hidden])"))return;
+      card.removeAttribute("data-wide-reading");
+      if(card.scrollHeight>card.clientHeight+1)card.setAttribute("data-wide-reading","");
+    });
+  }
+  new MutationObserver(fitReadingCard).observe(conversation,{subtree:true,childList:true,characterData:true});
+  new ResizeObserver(fitReadingCard).observe(stage);
+  document.fonts?.addEventListener("loadingdone",fitReadingCard);
   function placeToggle(){
     const bar=opening && !opening.hidden && opening.dataset.signing!=="true" && opening.dataset.voiceOnly!=="true"
       ? opening.querySelector(".opening-top")
@@ -359,7 +380,7 @@ function framedStanding(name,src,classes,profile=name,actorId){
     Object.keys(recruitNames).find(key=>recruitNames[key]===name);
   const fit=standingGeometry(standingProfiles,id??"seb");
   const glow=standingProfiles[id]?.glow;
-  const portraitId=name==="시엘"?' data-portrait="ciel"':name==="엘리자베스"?' data-portrait="elizabeth"':id==="lau"?' data-portrait="lau"':"";
+  const portraitId=name==="시엘"?' data-portrait="ciel"':name==="엘리자베스"?' data-portrait="elizabeth"':id==="seb"?' data-portrait="seb"':id==="lau"?' data-portrait="lau"':"";
   const halo=glow==null?"":";--portrait-halo:"+standingHalo(glow,standingProfiles[id].glowTransparency);
   return '<span class="standing-window '+classes+'"'+(glow==null?"":" data-halo")+' style="--figure-scale:'+fit.scale+';--figure-height:'+fit.window+halo+'"><img'+portraitId+' src="'+src+'" alt="'+String(name).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;')+'"></span>';
 }
