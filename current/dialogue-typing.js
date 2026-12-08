@@ -77,9 +77,21 @@
   watch.observe(document.getElementById("sheet"),{attributes:true,attributeFilter:["hidden"]});
   watch.observe(document.documentElement,{attributes:true,attributeFilter:["data-game-motion"]});
   function finishOnInput(event){
+    const control=event.target.closest("button");
+    const choice=control?.closest(".answers[role=group]") ||
+      control?.matches('[data-action^="choose:"],[data-action^="visit-choice:"],[data-action^="script-choice:"]');
+    if(event.type==="click" && choice && !control.disabled){
+      // Let the game commit this choice on the first click, even mid-sentence.
+      // Show the resulting line in full on its first painted frame.
+      const prompt=scene.querySelector(selector);
+      requestAnimationFrame(()=>{
+        sync();
+        if(line && line!==prompt)reveal();
+      });
+      return;
+    }
     if(!frame||!line?.isConnected||window.getSelection()?.toString())return;
     const within=event.target.closest(".dialogue, .award-dialogue, .farewell-bubble, .shop-talk, #ciel-aside");
-    const control=event.target.closest("button");
     const advance=control?.matches(".answers button,.line-next,#opening-read,#ciel-greet,[data-farewell=next],[data-action^='fair-result-next']");
     if(!(within?.contains(line)||advance||event.key==="ArrowRight"&&inOpening()))return;
     if(control&&!advance)return;

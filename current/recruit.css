@@ -23,49 +23,60 @@
   position:absolute;top:0;left:50%;translate:-50% 0;
   width:auto;max-width:none;height:calc(var(--cast-unit) * var(--figure-scale));
 }
-#scene #conversation:not([data-review=true]) > .standing-window {
-  position:absolute;bottom:1%;width:44%;max-width:none;translate:-50% 0;margin:0;
+/* Anchor framed art to the inner scene edge, behind the reading UI. An
+   absolute grid child needs auto grid lines to use the entire playfield. */
+#scene :is(#conversation,#opening-cast) {
+  --cast-unit:calc(var(--portrait-scene-height) * .995 / var(--standing-frame-height,1));
 }
-#scene #conversation > .standing-window.cast-left {left:33%;right:auto}
-#scene #conversation > .standing-window.cast-right {left:67%;right:auto}
+#scene #conversation:not([data-review=true]) > .standing-window.cast,
+#scene #opening-cast > .standing-window.cast {
+  position:absolute;grid-area:auto;top:auto;bottom:0;right:auto;
+  height:var(--window-height);width:52%;max-width:none;
+  margin:0;translate:-50% 0;
+}
+#scene #conversation > .standing-window.cast-left {left:33%}
+#scene #conversation > .standing-window.cast-right {left:78%}
 #scene #conversation .standing-window.review-butler, #scene .standing-window.lau-standing {
   height:var(--window-height);scale:none;
 }
 #scene #conversation .standing-window.review-butler {bottom:0}
 @media (max-width:960px) and (orientation:portrait), (max-width:540px) {
-  #scene #conversation:not([data-review=true]) > .standing-window {
-    position:relative;inset:auto;grid-area:1/1;align-self:end;min-height:0;
-    width:47%;margin-inline:2%;translate:none;
-  }
+  #scene #conversation:not([data-review=true]) > .standing-window.cast,
+  #scene #opening-cast > .standing-window.cast {width:82%}
+  #scene #conversation > .standing-window.cast-left,
+  #scene #opening-cast > .standing-window.cast-left {left:24%}
+  #scene #conversation > .standing-window.cast-right,
+  #scene #opening-cast > .standing-window.cast-right {left:76%}
 }
-
-/* Frame both cutouts against the space above the current line of dialogue.
-   Their shared baseline extends into the card, so longer text raises both together. */
+@media (max-width:960px) and (orientation:portrait) {
+  /* Elizabeth's three-quarter pose leans toward Ciel at this age. */
+  #scene[data-cast-age="11"] #conversation:has(> .cast-left [data-portrait=elizabeth]) > .cast-left {left:19%}
+  #scene[data-cast-age="11"] #conversation:has(> .cast-left [data-portrait=elizabeth]) > .cast-right {left:81%}
+}
+/* Leave space beside the reading card for the shorter character's face. */
 @media (min-width:701px) and (orientation:landscape), (min-width:961px) and (orientation:portrait) {
-  #scene #conversation:not([hidden]):not([data-review=true]):has(> .standing-window.cast):has(> article.dialogue):not(:has(> .answers:not([hidden]))) {
-    display:grid;grid-template:minmax(0,1fr) auto / minmax(0,1fr);
-    padding-bottom:var(--reading-bottom);
+  #scene #conversation:has(> .standing-window.cast) {
+    --reading-width:min(50%,38rem);
+    --reading-min-height:0;
+    --reading-bottom:clamp(6px,1.5cqw,16px);
   }
-  #scene #conversation:not([data-review=true]):has(> .standing-window.cast):not(:has(> .answers:not([hidden]))) > article.dialogue {
-    position:relative;grid-area:2/1;inset:auto;justify-self:center;
-    min-height:min(9.25rem,calc(var(--portrait-scene-height) * .34));
-    max-height:calc(var(--portrait-scene-height) * .45);
+  #scene #conversation:not([data-review=true]):has(> .standing-window.cast) > article.dialogue:not(#impact-summary) {
+    min-height:0;
   }
-  #scene #conversation:not([data-review=true]):has(> article.dialogue) > .standing-window.cast {
-    --reading-zoom:min(calc(var(--portrait-height) * var(--standing-zoom)),136%);
-    grid-area:1/1/2/2;bottom:calc(98% - var(--reading-zoom) * .91);
-    height:calc(var(--reading-zoom) * var(--cast-camera,1) * var(--figure-height));
+  #scene #conversation:not([data-review=true]):has(> .standing-window.cast) > article.dialogue:not(#impact-summary):not(:has(> h2)) {
+    padding:clamp(7px,1.15cqw,14px) clamp(12px,1.65cqw,22px);
   }
-  #scene #conversation:not([data-review=true]):has(> article.dialogue) > .standing-window.cast > img {
-    height:calc(100% * var(--figure-scale) / var(--figure-height));
+  #scene #conversation:not([data-review=true]):has(> .standing-window.cast):not(:has(> .answers:not([hidden]))) > article.dialogue:not(#impact-summary) {
+    left:0;right:8%;bottom:var(--reading-bottom);
   }
 }
-@media (min-width:701px) and (orientation:landscape) and (max-height:550px) {
-  #scene #conversation:not([data-review=true]):has(> .standing-window.cast):not(:has(> .answers:not([hidden]))) > article.dialogue {
-    min-height:min(7rem,calc(var(--portrait-scene-height) * .34));
+@media (orientation:landscape), (min-width:961px) {
+  #scene #overture[data-ring-shadows=true] .opening-mat > #opening-dialogue {
+    position:absolute;grid-area:auto;inset:auto 8% clamp(6px,1.5cqw,16px) 0;
+    width:min(50%,38rem);height:auto;min-height:0;max-height:50%;margin-inline:auto;
+    padding:clamp(7px,1.15cqw,14px) clamp(12px,1.65cqw,22px);
   }
 }
-
 /* The open record takes input above both the schedule and the date plaque. */
 #scene[data-mode="record"] #sheet {z-index:8}
 #scene[data-ending-summary=true] #sheet {z-index:8}
@@ -211,14 +222,14 @@ html[data-game-motion=gentle] #ciel-greet > .greeting-hop {
   #scene #overture:not([data-voice-only=true]) .opening-mat > #opening-dialogue {
     grid-area:2/1; width:100%; height:100%; max-height:none; min-height:0; justify-self:stretch;
   }
-  #scene #overture:not([data-voice-only=true]) #opening-cast > .cast {
+  #scene #overture:not([data-voice-only=true]) #opening-cast > img.cast {
     bottom:calc(var(--opening-inset) + var(--line-height-mobile) - 5px);
   }
   #scene #conversation:not([data-review=true]) > article.dialogue,
   #scene #conversation .contest-screen > article.dialogue {
     height:var(--line-height-mobile); min-height:0; max-height:var(--line-height-mobile); overflow-y:auto;
   }
-  /* Both actors share the edge of the dialogue row, even when reading choices. */
+  /* Keep the card and choices in their reading rows above the art. */
   #scene #conversation:not([hidden]):not([data-review=true]):has(> .cast):has(> .dialogue) {
     display:grid; grid-template: minmax(0,1fr) auto / minmax(0,1fr); row-gap:0; align-items:end;
   }
@@ -226,7 +237,7 @@ html[data-game-motion=gentle] #ciel-greet > .greeting-hop {
     position:relative; grid-area:2/1; inset:auto; z-index:2; justify-self:center; width:100%; margin:0;
   }
   #scene #conversation:not([data-review=true]):has(> .cast) > .dialogue {max-height:min(10rem,26dvh);}
-  #scene #conversation:not([data-review=true]):has(> .dialogue) > :is(.standing-window.cast,img.cast) {
+  #scene #conversation:not([data-review=true]):has(> .dialogue) > img.cast {
     grid-area:1/1; position:relative; inset:auto; align-self:end; margin-block:0;
     transform-origin:center bottom; object-position:center bottom; translate:0 5px; pointer-events:none;
   }
@@ -236,19 +247,39 @@ html[data-game-motion=gentle] #ciel-greet > .greeting-hop {
   #scene #conversation:not([data-review=true]):has(> .cast) > .answers {
     grid-area:1/1; align-self:center;
   }
-  #scene #conversation:not([data-review=true]):has(> .answers:not([hidden])) > .cast { grid-area:2/1; }
+  #scene #conversation:not([data-review=true]):has(> .answers:not([hidden])) > img.cast { grid-area:2/1; }
   #scene #conversation:not([data-review=true]):has(> .cast):has(> .answers:not([hidden])) > :is(.dialogue,.art-layout-space) { grid-area:3/1; }
   #scene #conversation:not([data-review=true]) > .cast-left { justify-self:start; }
   #scene #conversation:not([data-review=true]) > .cast-right { justify-self:end; }
 }
 
+@media (max-width:960px) and (orientation:portrait), (max-width:700px) and (orientation:landscape) {
+  #scene #conversation:not([data-review=true]):has(> .standing-window.cast):not(:has(> .answers:not([hidden]))) > article.dialogue:not(#impact-summary) {
+    height:auto;min-height:0;
+  }
+  #scene #conversation:not([data-review=true]):has(> .standing-window.cast):not(:has(> .answers:not([hidden]))) > article.dialogue:not(#impact-summary):not(:has(> h2)) {
+    padding:clamp(6px,1cqw,12px) clamp(12px,1.8cqw,20px);
+  }
+  #scene #conversation:not([hidden]):not([data-review=true]):has(> .standing-window.cast):has(> .dialogue):not(:has(> .answers:not([hidden]))) {
+    padding-bottom:4px;
+  }
+}
+@media (max-width:360px) and (max-height:650px) and (orientation:portrait) {
+  #scene #conversation:not([data-review=true]):has(> .standing-window.cast):not(:has(> .answers:not([hidden]))) > article.dialogue:not(#impact-summary) {
+    max-height:calc(var(--portrait-scene-height) * .24);overflow-y:auto;
+  }
+  #scene #conversation:not([data-review=true]):has(> .standing-window.cast):not(:has(> .cast-left [data-portrait=elizabeth])) > article.dialogue:not(#impact-summary):has(> .answers > button:only-child) {
+    position:absolute;grid-area:auto;inset:auto auto 4px 2%;margin:0;
+    width:64%;max-height:60%;
+  }
+}
 /* Let choice lists and outcome cards share the stage with the standing art. */
 @media (max-width:960px) and (orientation:portrait), (max-height:540px) and (orientation:landscape) {
   #scene #conversation:not([hidden]):not([data-review=true]):has(> .answers:not([hidden])) {
     display:grid; grid-template:minmax(0,1fr) auto / minmax(0,1fr);
     gap:6px; padding:8px 3% 10px; box-sizing:border-box;
   }
-  #scene #conversation:not([data-review=true]):has(> .answers:not([hidden])) > .cast {
+  #scene #conversation:not([data-review=true]):has(> .answers:not([hidden])) > img.cast {
     grid-area:1/1/3/2; align-self:end; pointer-events:none;
   }
   #scene #conversation:not([data-review=true]):has(> .answers:not([hidden])) > .answers {
@@ -262,7 +293,7 @@ html[data-game-motion=gentle] #ciel-greet > .greeting-hop {
     display:grid; grid-template:minmax(0,1fr) / minmax(0,1fr);
     padding:8px 3% 10px; box-sizing:border-box;
   }
-  #scene #conversation:not([data-review=true]):has(> #impact-summary) > .cast,
+  #scene #conversation:not([data-review=true]):has(> #impact-summary) > img.cast,
   #scene #conversation:not([data-review=true]):has(> #impact-summary) > article#impact-summary {
     grid-area:1/1; align-self:end;
   }
@@ -272,7 +303,38 @@ html[data-game-motion=gentle] #ciel-greet > .greeting-hop {
   }
   #impact-summary .impact-scroll li {padding:3px 0;row-gap:1px}
 }
+/* The open space above Ciel accommodates decisions on small stages. */
+@media (max-width:960px) and (orientation:portrait), (max-height:540px) and (orientation:landscape) {
+  #scene #conversation:not([data-review=true]):has(> .cast-right [data-portrait=ciel]) > .answers:not([hidden]) {
+    position:absolute;grid-area:auto;inset:23% 3% auto auto;
+    width:49%;max-height:25%;overflow-y:auto;
+    grid-template-columns:minmax(0,1fr);gap:4px;padding:2px;
+  }
+}
 @media (max-height:540px) and (orientation:landscape) {
+  #scene:has(#conversation:not([hidden]) > .standing-window.cast) #date {left:2%;scale:1}
+  #scene #conversation:not([data-review=true]):has(> .cast-right [data-portrait=ciel]) > .answers:not([hidden]) {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  #scene[data-story=true]:has(#conversation > .answers:not([hidden])) > #dialogue-visibility {
+    top:2%;right:3%;
+  }
+  #scene #conversation:not([data-review=true]):has(> .cast-right [data-portrait=ciel]):has(> .answers:not([hidden])) > article.dialogue {
+    position:absolute;grid-area:auto;inset:auto auto 5px 3%;margin:0;
+    width:55%;padding:6px 10px;min-height:0;height:auto;
+    max-height:calc(var(--portrait-scene-height) * .38);overflow-y:auto;
+  }
+  #scene #conversation:not([data-review=true]):has(> .standing-window.cast):not(:has(> .answers:not([hidden]))) > article.dialogue:not(#impact-summary) {
+    position:absolute;grid-area:auto;inset:auto var(--cast-card-right,8%) 5px 0;margin-inline:auto;
+    width:50%;max-height:65%;overflow-y:auto;
+  }
+  /* Leave the centre of the frame open for text when both speakers are children. */
+  #scene #conversation:has(> .cast-left [data-portrait=elizabeth]) {--cast-card-right:0%}
+  #scene #conversation:has(> .cast-left [data-portrait=elizabeth]) > .standing-window.cast-left {left:16%}
+  #scene #conversation:has(> .cast-left [data-portrait=elizabeth]) > .standing-window.cast-right {left:84%}
+  #scene #conversation:not([data-review=true]):has(> .cast-left [data-portrait=elizabeth]):has(> article.dialogue) > article.dialogue:not(#impact-summary) {
+    inset:auto 0 5px;margin-inline:auto;width:50%;
+  }
   #scene #conversation:not([data-review=true]):has(> #impact-summary) > article#impact-summary {width:min(100%,42rem)}
   #impact-summary .impact-scroll li {padding-block:1px}
   #impact-summary .impact-scroll ul {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px}

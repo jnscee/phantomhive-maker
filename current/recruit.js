@@ -259,6 +259,22 @@ function observePortraitStage(stage){
   const toggle=document.getElementById("dialogue-visibility");
   const opening=stage.querySelector("#overture");
   const conversation=stage.querySelector("#conversation");
+  // Both actors use Sebastian's framing. Zoom out together only if a taller
+  // cutout needs more room. Text boxes and choices never move the floor.
+  function frameCast(host){
+    const figures=host.querySelectorAll(":scope > .standing-window");
+    if(!figures.length)return;
+    let height=standingGeometry(standingProfiles,"seb").window;
+    for(const figure of figures){
+      height=Math.max(height,Number(figure.style.getPropertyValue("--figure-height")));
+    }
+    host.style.setProperty("--standing-frame-height",String(height));
+  }
+  for(const host of [conversation,stage.querySelector("#opening-cast")]){
+    if(!host)continue;
+    new MutationObserver(()=>frameCast(host)).observe(host,{childList:true});
+    frameCast(host);
+  }
   function placeToggle(){
     const bar=opening && !opening.hidden && opening.dataset.signing!=="true" && opening.dataset.voiceOnly!=="true"
       ? opening.querySelector(".opening-top")
@@ -343,7 +359,7 @@ function framedStanding(name,src,classes,profile=name,actorId){
     Object.keys(recruitNames).find(key=>recruitNames[key]===name);
   const fit=standingGeometry(standingProfiles,id??"seb");
   const glow=standingProfiles[id]?.glow;
-  const portraitId=name==="시엘"?' data-portrait="ciel"':id==="lau"?' data-portrait="lau"':"";
+  const portraitId=name==="시엘"?' data-portrait="ciel"':name==="엘리자베스"?' data-portrait="elizabeth"':id==="lau"?' data-portrait="lau"':"";
   const halo=glow==null?"":";--portrait-halo:"+standingHalo(glow,standingProfiles[id].glowTransparency);
   return '<span class="standing-window '+classes+'"'+(glow==null?"":" data-halo")+' style="--figure-scale:'+fit.scale+';--figure-height:'+fit.window+halo+'"><img'+portraitId+' src="'+src+'" alt="'+String(name).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;')+'"></span>';
 }
