@@ -248,6 +248,21 @@ function recruitPage(id){
   const saved=pageAt(id,state.recruitPage?.id===id?state.recruitPage.at:0);
   return order.find(at=>at>=saved)??order.at(-1);
 }
+// Frame the NPCs against Sebastian, leaving room for taller cutouts.
+// Ciel and Elizabeth take their scale from the home portrait instead.
+function frameStandingCast(host){
+  const figures=host.querySelectorAll(":scope > .standing-window");
+  if(!figures.length)return;
+  const sebastian=standingGeometry(standingProfiles,"seb").window;
+  let height=sebastian;
+  for(const figure of figures){
+    height=Math.max(height,Number(figure.style.getPropertyValue("--figure-height")));
+  }
+  host.style.setProperty("--standing-frame-height",String(height));
+  // The painted hair starts below the top of Sebastian's transparent canvas.
+  const hasSebastian=host.querySelector(":scope > .standing-window > [data-portrait=seb]");
+  host.toggleAttribute("data-sebastian-frame",Boolean(hasSebastian)&&height===sebastian);
+}
 function observePortraitStage(stage){
   const observer=new ResizeObserver(([entry])=>{
     stage.style.setProperty("--portrait-scene-height",entry.contentRect.height+"px");
@@ -259,25 +274,10 @@ function observePortraitStage(stage){
   const toggle=document.getElementById("dialogue-visibility");
   const opening=stage.querySelector("#overture");
   const conversation=stage.querySelector("#conversation");
-  // Both actors use Sebastian's framing. Zoom out together only if a taller
-  // cutout needs more room. Text boxes and choices never move the floor.
-  function frameCast(host){
-    const figures=host.querySelectorAll(":scope > .standing-window");
-    if(!figures.length)return;
-    const sebastian=standingGeometry(standingProfiles,"seb").window;
-    let height=sebastian;
-    for(const figure of figures){
-      height=Math.max(height,Number(figure.style.getPropertyValue("--figure-height")));
-    }
-    host.style.setProperty("--standing-frame-height",String(height));
-    // The painted hair starts below the top of Sebastian's transparent canvas.
-    const hasSebastian=host.querySelector(":scope > .standing-window > [data-portrait=seb]");
-    host.toggleAttribute("data-sebastian-frame",Boolean(hasSebastian)&&height===sebastian);
-  }
   for(const host of [conversation,stage.querySelector("#opening-cast")]){
     if(!host)continue;
-    new MutationObserver(()=>frameCast(host)).observe(host,{childList:true});
-    frameCast(host);
+    new MutationObserver(()=>frameStandingCast(host)).observe(host,{childList:true});
+    frameStandingCast(host);
   }
   // A long translation can outgrow the narrow two-shot card. Give it the full
   // reading width when needed so the final action stays with the reply.
@@ -373,20 +373,22 @@ function setPortraitAge(stage,age){
   const ciel=standingProfiles[cielStandingId(ageIndex)];
   stage.style.setProperty("--home-halo",standingHalo(ciel.glow,ciel.glowTransparency));
 }
-function framedStanding(name,src,classes,profile=name,actorId){
+function framedStanding(name,src,classes,profile=name,actorId,geometry=standingGeometry){
   const age=Number(document.getElementById("scene").dataset.castAge)||10;
   const id=actorId&&!["ciel","ciel11","ciel12"].includes(actorId)?actorId:
     name==="시엘"?cielStandingId(age):name==="라우"?"lau":name==="엘리자베스"?"liz"+profile.slice(-2):
     Object.keys(recruitNames).find(key=>recruitNames[key]===name);
-  const fit=standingGeometry(standingProfiles,id??"seb");
+  const fit=geometry(standingProfiles,id??"seb");
   const glow=standingProfiles[id]?.glow;
   const portraitId=name==="시엘"?' data-portrait="ciel"':name==="엘리자베스"?' data-portrait="elizabeth"':id==="seb"?' data-portrait="seb"':id==="lau"?' data-portrait="lau"':"";
+  const ciel=standingProfiles[cielStandingId(age)],peer=standingProfiles[id];
+  const peerScale=name==="엘리자베스"&&peer?";--peer-head-scale:"+(ciel.jaw-ciel.crown)/(peer.jaw-peer.crown):"";
   const halo=glow==null?"":";--portrait-halo:"+standingHalo(glow,standingProfiles[id].glowTransparency);
-  return '<span class="standing-window '+classes+'"'+(glow==null?"":" data-halo")+' style="--figure-scale:'+fit.scale+';--figure-height:'+fit.window+halo+'"><img'+portraitId+' src="'+src+'" alt="'+String(name).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;')+'"></span>';
+  return '<span class="standing-window '+classes+'"'+(glow==null?"":" data-halo")+' style="--figure-scale:'+fit.scale+';--figure-height:'+fit.window+peerScale+halo+'"><img'+portraitId+' src="'+src+'" alt="'+String(name).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;')+'"></span>';
 }
 function sceneStanding(name,side,src,age,actorId){
   const profile=name==="엘리자베스"?name+(age||Number(document.getElementById("scene").dataset.castAge)+1):name;
-  return framedStanding(name,src,"cast cast-"+side,profile,actorId);
+  return framedStanding(name,src,"cast cast-"+side,profile,actorId,dialogueStandingGeometry);
 }
 function novelSpeakerName(speaker){
   const name=speaker?.trim();

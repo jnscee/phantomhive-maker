@@ -593,7 +593,6 @@ body { background:radial-gradient(ellipse at 50% 42%,#263247,#0c1421 78%); }
 #ciel-greet,#ciel-aside { display:none; }
 #scene[data-mode=home] #ciel-greet {
   display:block; position:absolute; z-index:2; inset:auto 0 0; margin-inline:auto;
-  --home-art-ratio:calc(769 / 1018);
   height:calc(100% - var(--frame-y) * .57); width:auto; aspect-ratio:var(--home-art-ratio);
   max-height:calc(var(--portrait-scene-width) / var(--home-art-ratio));
   scale:calc(var(--ciel-scale) * var(--standing-zoom)); transform-origin:center bottom; cursor:pointer;
@@ -1320,7 +1319,12 @@ body.guiding #picker[open] { position:fixed; inset:0; margin:auto; z-index:30; a
 
 /* One physical stage measure, independent of the dialogue grid and its text. */
 #scene {
-  --portrait-height:calc(var(--portrait-scene-height) * .99);
+  --base-portrait-height:calc(var(--portrait-scene-height) * .99);
+  --portrait-height:var(--base-portrait-height);
+  --home-art-ratio:calc(896 / 1152);
+  --home-portrait-space:var(--base-portrait-height);
+  --home-ciel-box-height:min(var(--home-portrait-space),calc(var(--portrait-scene-width) / var(--home-art-ratio)));
+  --home-ciel-art-height:calc(var(--home-ciel-box-height) * var(--ciel-scale) * var(--standing-zoom));
   --adult-fit:.94;
 }
 #scene .home-standing,#scene[data-mode=home] #ciel-greet,
@@ -1341,7 +1345,7 @@ body.guiding #picker[open] { position:fixed; inset:0; margin:auto; z-index:30; a
   #scene #conversation > img.cast-right {left:67%}
 }
 @media (max-width:960px) and (orientation:portrait), (max-width:540px) {
-  #scene {--portrait-height:min(calc(var(--portrait-scene-height) * .74),calc(var(--portrait-scene-width) * .59))}
+  #scene {--base-portrait-height:min(calc(var(--portrait-scene-height) * .74),calc(var(--portrait-scene-width) * .59))}
   #scene #conversation:not([data-review=true]) > img.cast {margin-inline:2%;width:47%;max-width:47%}
 }
 
@@ -1366,10 +1370,18 @@ body.guiding #picker[open] { position:fixed; inset:0; margin:auto; z-index:30; a
 
 /* A shared grid edge keeps the portrait seated on the command panel at every age. */
 @media (max-width:960px) and (orientation:portrait) {
+  #scene {
+    --home-inset:clamp(4px,calc(var(--portrait-scene-width) * .015),12px);
+    --home-menu-target:clamp(44px,6.1svh,56px);
+    --home-menu-gap:4px;
+    --home-menu-padding:4px;
+    --home-menu-border:1px;
+    --home-menu-height:calc(var(--home-menu-rows,3) * (var(--home-menu-target) + var(--home-menu-gap)) - var(--home-menu-gap) + 2 * (var(--home-menu-padding) + var(--home-menu-border)));
+    --home-portrait-space:max(0px,calc(var(--portrait-scene-height) - var(--replay-rail-space,0px) - var(--home-menu-height) - var(--home-inset) - clamp(54px,10svh,92px)));
+  }
   #scene[data-mode=home] {
     display:grid;
     grid-template: minmax(0,1fr) auto / minmax(0,1fr);
-    --home-inset:clamp(4px,1.5cqw,12px);
   }
   #scene[data-mode=home] > button#ciel-greet {
     grid-area:1 / 1;
@@ -1380,7 +1392,7 @@ body.guiding #picker[open] { position:fixed; inset:0; margin:auto; z-index:30; a
     margin:0;
     translate:none;
     min-height:0;
-    height:calc(100% - clamp(54px,10svh,92px));
+    height:var(--home-ciel-box-height);
     max-width:100%;
   }
   #scene[data-mode=home] #nav {
@@ -1390,12 +1402,13 @@ body.guiding #picker[open] { position:fixed; inset:0; margin:auto; z-index:30; a
     width:auto;
     max-width:none;
     margin:0 var(--home-inset) var(--home-inset);
-    padding:4px;
+    padding:var(--home-menu-padding);
+    border-width:var(--home-menu-border);
     scale:none;
     z-index:6;
-    --menu-target:clamp(44px,6.1svh,56px);
+    --menu-target:var(--home-menu-target);
   }
-  #nav .command-grid {gap:4px}
+  #nav .command-grid {gap:var(--home-menu-gap)}
   #scene[data-mode=home] #nav .command-grid button {
     min-height:var(--menu-target);
     padding:4px;
@@ -1429,6 +1442,8 @@ body.guiding #picker[open] { position:fixed; inset:0; margin:auto; z-index:30; a
 }
 @media (max-width:599px) and (orientation:portrait) {
   #system-menu {grid-template-columns:repeat(3,minmax(0,1fr))}
+  /* Album playback hides a 44px row of controls and its 4px gap on narrow phones. */
+  #scene[data-album-replay=true] {--replay-rail-space:48px}
 }
 @media (max-width:960px), (pointer:coarse) {
   #scene #home-standing, #scene #conversation img.cast[alt="시엘"] {
@@ -1502,7 +1517,7 @@ body.guiding #picker[open] { position:fixed; inset:0; margin:auto; z-index:30; a
 #scene[data-story=true]:has(.ending-farewells) #dialogue-visibility { display:none; }
 .ending-farewells {
   position:absolute; inset:0; isolation:isolate; overflow:hidden;
-  display:grid; grid-template-rows:minmax(0,1fr) auto;
+  display:grid; grid-template-rows:minmax(0,1fr) auto auto;
   background:#131923; color:#f4eadb; font-family:"Gowun Batang",serif;
 }
 .farewell-backdrop {
@@ -1514,15 +1529,9 @@ body.guiding #picker[open] { position:fixed; inset:0; margin:auto; z-index:30; a
   background:linear-gradient(0deg,#111623ec,#151e3670 43%,#191d2d45);
 }
 .ending-farewells[data-mourning=true] .farewell-backdrop { filter:grayscale(.6) brightness(.58); }
-.farewell-stage { position:relative; min-height:0; }
-.farewell-exchange { position:absolute; inset:0; }
-.farewell-ciel,.farewell-person {
-  position:absolute; display:block; bottom:0; height:94%;
-  object-fit:contain; object-position:center bottom; filter:var(--standing-glow);
-  pointer-events:none; user-select:none;
-}
-.farewell-ciel { right:4%; width:43%; opacity:.86; }
-.farewell-person { left:2%; width:46%; animation:farewell-entry 420ms ease-out both; }
+.farewell-stage { position:absolute; inset:0; }
+.farewell-stage > .cast-right { opacity:.86; }
+.farewell-person { animation:farewell-entry 420ms ease-out both; }
 .farewell-bubble {
   position:absolute; z-index:1; left:44%; top:51%; right:8%;
   max-width:34rem; transform:translateY(-50%); box-sizing:border-box;
@@ -1537,7 +1546,7 @@ body.guiding #picker[open] { position:fixed; inset:0; margin:auto; z-index:30; a
 .farewell-bubble strong { display:block; color:#624729; font-size:clamp(.95rem,2.3cqw,1.22rem); }
 .farewell-bubble p { margin:.35rem 0 0; font-size:clamp(1rem,2.45cqw,1.35rem); line-height:1.58; word-break:keep-all; overflow-wrap:anywhere; }
 .farewell-controls {
-  position:relative; display:flex; flex-wrap:wrap; justify-content:center; gap:.4rem;
+  position:relative; grid-row:3; display:flex; flex-wrap:wrap; justify-content:center; gap:.4rem;
   padding:.4rem .5rem max(.9rem,env(safe-area-inset-bottom));
 }
 .farewell-controls button {
@@ -1546,11 +1555,15 @@ body.guiding #picker[open] { position:fixed; inset:0; margin:auto; z-index:30; a
 }
 .farewell-controls button:disabled { opacity:.5; }
 .farewell-controls button:focus-visible { outline:2px solid #efd19c; outline-offset:2px; }
-@keyframes farewell-entry { from { opacity:0; translate:-.75rem 0; } to { opacity:1; translate:0; } }
-@media(max-width:650px) {
-  .farewell-ciel { right:0; width:45%; height:79%; }
-  .farewell-person { left:0; width:53%; height:93%; }
-  .farewell-bubble { left:40%; right:5%; top:60%; }
+@keyframes farewell-entry { from { opacity:0; transform:translateX(-.75rem); } to { opacity:1; transform:none; } }
+@media(max-width:960px) and (orientation:portrait) {
+  .farewell-bubble {
+    position:relative; grid-row:2; inset:auto; justify-self:start; width:64%;
+    margin:0 0 0 3%; transform:none;
+  }
+  .farewell-bubble::before {
+    top:-8px; left:30%; border:0; border-top:inherit; border-left:inherit;
+  }
 }
 @media(prefers-reduced-motion:reduce) { .farewell-person { animation:none; } }
 [data-game-motion=reduced] .farewell-person { animation:none; }

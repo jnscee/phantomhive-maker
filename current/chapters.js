@@ -934,18 +934,20 @@ function savedEndingFarewells(id,replay){
 function showEndingFarewells(host,id,record,start,onPage,onFinish){
   const mourning=["ill","releaseTitle","releaseNoTitle"].includes(id);
   const room={vowTitle:"garden",vowNoTitle:"street",broke:"office",ill:"bedroom",releaseTitle:"ballroom",releaseNoTitle:"library"}[id];
+  setPortraitAge(document.getElementById("scene"),record.age);
   host.hidden=false;
   host.dataset.review="false";
   host.innerHTML='<section class="ending-farewells" aria-label="함께한 사람들" data-mourning="'+mourning+'">'+
     '<img class="farewell-backdrop" src="assets/room-'+room+'.webp" alt="">'+
     '<div class="farewell-stage">'+
-    (mourning?'':'<img class="farewell-ciel" src="'+cielArt(record.age)+'" alt="시엘">')+
-    '<div class="farewell-exchange" aria-live="polite" aria-atomic="true"></div></div>'+
+    (mourning?'':sceneStanding("시엘","right",cielArt(record.age)))+
+    '</div><div class="farewell-bubble" aria-live="polite" aria-atomic="true"></div>'+
     '<div class="farewell-controls"><button type="button" data-farewell="prev">이전</button>'+
     '<button type="button" data-farewell="auto"></button>'+
     '<button type="button" data-farewell="skip">건너뛰기</button>'+
     '<button type="button" data-farewell="next">다음</button></div></section>';
-  const screen=host.querySelector(".ending-farewells"),exchange=screen.querySelector(".farewell-exchange");
+  const screen=host.querySelector(".ending-farewells"),stage=screen.querySelector(".farewell-stage");
+  const bubble=screen.querySelector(".farewell-bubble");
   const prev=screen.querySelector('[data-farewell="prev"]'),next=screen.querySelector('[data-farewell="next"]');
   const auto=screen.querySelector('[data-farewell="auto"]');
   let at=Math.min(start,record.cast.length-1),elapsed=0,lastTime=0,hold=0,finished=false;
@@ -959,8 +961,13 @@ function showEndingFarewells(host,id,record,start,onPage,onFinish){
     const name=farewellGuestNames[person]||servants[person].name;
     const portrait=person==="elizabeth"?elizabethPortrait(record.age):portraits[name];
     const line=endingFarewells[person][mourning?"mourning":"parting"][tier];
-    exchange.innerHTML='<img class="farewell-person" src="'+portrait+'" alt="">'+
-      '<div class="farewell-bubble"><strong class="dialogue-speaker">'+name+'</strong><p>'+escapeHTML(line)+'</p></div>';
+    stage.querySelector(".cast-left")?.remove();
+    stage.insertAdjacentHTML("afterbegin",sceneStanding(name,"left",portrait,elizabethAge(record.age)));
+    const image=stage.querySelector(".cast-left img");
+    image.classList.add("farewell-person");
+    image.alt="";
+    frameStandingCast(stage);
+    bubble.innerHTML='<strong class="dialogue-speaker">'+name+'</strong><p>'+escapeHTML(line)+'</p>';
     prev.disabled=at===0;
     next.textContent=at===record.cast.length-1?"마치기":"다음";
     hold=Math.min(6500,3300+line.length*47);

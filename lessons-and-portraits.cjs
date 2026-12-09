@@ -691,6 +691,16 @@ async function check(browserType){
         assert.ok((await page.locator('#home-standing').getAttribute('src')).endsWith(file));
         await page.locator('[data-action="guide-close"]').click();
         assert.equal(await page.evaluate(()=>state.month),month);
+        await page.evaluate(()=>{
+          state.phase='visit';state.visit='garden';state.sequence={index:2};tab='plan';render();
+        });
+        const inConversation=await page.locator('#conversation .cast [data-portrait=ciel]').evaluate(async im=>{
+          await im.decode();
+          const art=im.getBoundingClientRect(),crop=im.parentElement.getBoundingClientRect();
+          return {height:art.height,visible:crop.height,floor:art.bottom-im.closest('#conversation').getBoundingClientRect().bottom};
+        });
+        assert.ok(Math.abs(inConversation.height-geometry.h)<1,'Ciel must match the home portrait at age '+age);
+        assert.ok(Math.abs(inConversation.visible-inConversation.height)<1&&Math.abs(inConversation.floor)<1);
       }
       await page.evaluate(()=>{state=initial();state.phase='plan';tab='estate';render();});
       const londonTab=page.getByRole('button',{name:'타운하우스',exact:true});

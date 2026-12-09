@@ -50,6 +50,16 @@ function standingGeometry(profiles,id){
   const {figures}=profiles===standingProfiles?gameStandingLayout:standingLayout(profiles);
   return figures[id]??figures.seb;
 }
+function dialogueStandingGeometry(profiles,id){
+  const fit=standingGeometry(profiles,id),actor=profiles[id];
+  if(!actor||id.startsWith("ciel")||id.startsWith("liz")||actor.height>=profiles.seb.height)return fit;
+  // In a waist-up shot a full-body height difference is exaggerated. Bring the
+  // shorter NPCs' heads closer to Sebastian, revealing more torso where available.
+  const lift=(profiles.seb.height-actor.height)*.72/100;
+  const window=fit.window+lift;
+  const zoom=Math.min(window/fit.window,1.10);
+  return {scale:Math.max(window,fit.scale*zoom),window};
+}
 function standingCamera(profiles){
   return profiles===standingProfiles?gameStandingLayout.camera:standingLayout(profiles).camera;
 }

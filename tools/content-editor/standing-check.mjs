@@ -55,6 +55,16 @@ function checkFraming(cast){
   }
 }
 checkFraming(roster);
+const dialogueFit=evalModel("dialogueStandingGeometry");
+const headTop=(fit,actor)=>fit.window-fit.scale*actor.crown/400;
+const sebastianTop=headTop(dialogueFit(roster,"seb"),roster.seb);
+for(const id of ["bard","finny","mey","owl","snake","soma","tanaka","lau"]){
+  const actor=roster[id],original=geometry(roster,id),framed=dialogueFit(roster,id);
+  const gap=sebastianTop-headTop(framed,actor);
+  assert.ok(gap>0&&gap<(sebastianTop-headTop(original,actor))/2,id+" should stand closer to Sebastian in dialogue");
+  assert.ok(framed.scale>=framed.window,id+" must fill the frame down to its bottom edge");
+}
+assert.deepEqual(dialogueFit(roster,"agni"),geometry(roster,"agni"));
 assert.equal(roster.ciel12.height,152);
 for(const age of [10,11,12]){
   assert.equal(roster["liz"+(age+1)].height-roster[cielAt(age)].height,4);

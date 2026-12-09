@@ -1,6 +1,18 @@
 /* Cast and dialogue inherit the same stage rules as other story events. */
 #scene:has(#conversation:not([hidden]) [data-book]) :is(#money,#date){visibility:hidden}
 #conversation .recruit-controls{pointer-events:auto;z-index:3}
+/* Keep playback actions above the faces when a standing portrait is present. */
+#scene #conversation:has(> .standing-window.cast) > .recruit-controls {
+  inset:2px 0 auto;width:fit-content;max-width:100%;margin-inline:auto;box-sizing:border-box;
+}
+@media (max-height:540px) and (orientation:landscape) {
+  #scene #conversation:has(> .standing-window.cast) > .recruit-controls {
+    left:10%;gap:1px;padding:1px;
+  }
+  #scene #conversation:has(> .standing-window.cast) > .recruit-controls button {
+    width:32px;min-height:28px;padding:0;font-size:0;
+  }
+}
 #conversation .recruit-backdrop{width:100%;height:100%}
 #conversation .review-room.cold{filter:grayscale(.7) brightness(.65)}
 #conversation .review-room.blackout{filter:grayscale(1) brightness(.27)}
@@ -25,17 +37,21 @@
 }
 /* Anchor framed art to the inner scene edge, behind the reading UI. An
    absolute grid child needs auto grid lines to use the entire playfield. */
-#scene :is(#conversation,#opening-cast) {
+#scene :is(#conversation,#opening-cast,.farewell-stage) {
   --cast-unit:calc(var(--portrait-scene-height) * .995 / var(--standing-frame-height,1));
 }
-#scene :is(#conversation,#opening-cast)[data-sebastian-frame] {
+#scene :is(#conversation,#opening-cast,.farewell-stage)[data-sebastian-frame] {
   --cast-unit:calc(var(--portrait-scene-height) * 1.016 / var(--standing-frame-height,1));
 }
-/* Show more of the children's torsos in dialogue without stretching the art. */
-#scene :is(#conversation,#opening-cast) > .standing-window.cast:has(> :is([data-portrait=ciel],[data-portrait=elizabeth])) {
-  --window-height:calc(var(--cast-unit) * min(var(--figure-scale),var(--figure-height) + .085));
+/* Ciel keeps the home portrait's full size beside every conversation partner. */
+#scene :is(#conversation,#opening-cast,.farewell-stage) > .standing-window.cast:has(> [data-portrait=ciel]) {
+  --window-height:var(--home-ciel-art-height);
+}
+#scene :is(#conversation,#opening-cast,.farewell-stage) > .standing-window.cast > [data-portrait=ciel] {
+  height:100%;
 }
 #scene #conversation:not([data-review=true]) > .standing-window.cast,
+#scene #conversation .farewell-stage > .standing-window.cast,
 #scene #opening-cast > .standing-window.cast {
   position:absolute;grid-area:auto;top:auto;bottom:0;right:auto;
   height:var(--window-height);width:52%;max-width:none;
@@ -43,12 +59,22 @@
 }
 #scene #conversation > .standing-window.cast-left {left:33%}
 #scene #conversation > .standing-window.cast-right {left:78%}
+#scene #conversation .farewell-stage > .cast-left {left:26%}
+#scene #conversation .farewell-stage > .cast-right {left:74%}
+/* The oldest portrait has 1.1% transparent space above Elizabeth's ribbon. */
+#scene :is(#conversation,#opening-cast,.farewell-stage) > .standing-window.cast:has(> [data-portrait=elizabeth]) {
+  --window-height:min(calc(var(--home-ciel-art-height) * 1.06),calc(var(--portrait-scene-height) * 1.011));
+}
+#scene :is(#conversation,#opening-cast,.farewell-stage) > .standing-window.cast > [data-portrait=elizabeth] {
+  height:max(var(--window-height),calc(var(--home-ciel-art-height) * var(--peer-head-scale)));
+}
 #scene #conversation .standing-window.review-butler, #scene .standing-window.lau-standing {
   height:var(--window-height);scale:none;
 }
 #scene #conversation .standing-window.review-butler {bottom:0}
 @media (max-width:960px) and (orientation:portrait), (max-width:540px) {
   #scene #conversation:not([data-review=true]) > .standing-window.cast,
+  #scene #conversation .farewell-stage > .standing-window.cast,
   #scene #opening-cast > .standing-window.cast {width:82%}
   #scene #conversation > .standing-window.cast-left,
   #scene #opening-cast > .standing-window.cast-left {left:24%}
@@ -58,9 +84,6 @@
 @media (max-width:960px) and (orientation:portrait) {
   #scene #conversation[data-sebastian-frame] > .standing-window.cast-right:has(> [data-portrait=ciel]),
   #scene[data-cast-age="12"] #conversation > .standing-window.cast-right:has(> [data-portrait=ciel]) {left:72%}
-  #scene #conversation:has(> .cast-left [data-portrait=elizabeth]) {
-    --cast-unit:min(calc(var(--portrait-scene-height) * .995 / var(--standing-frame-height,1)),calc(var(--portrait-scene-width) * 1.98));
-  }
   /* Elizabeth's three-quarter pose leans toward Ciel at this age. */
   #scene[data-cast-age="11"] #conversation:has(> .cast-left [data-portrait=elizabeth]) > .cast-left {left:17%}
   #scene[data-cast-age="11"] #conversation:has(> .cast-left [data-portrait=elizabeth]) > .cast-right {left:81%}
@@ -325,11 +348,29 @@ html[data-game-motion=gentle] #ciel-greet > .greeting-hop {
 }
 @media (max-height:540px) and (orientation:landscape) {
   #scene:has(#conversation:not([hidden]) > .standing-window.cast) #date {left:2%;scale:1}
+  #scene:has(#conversation:not([hidden]) > .cast-left [data-portrait=elizabeth]) #date {
+    top:2px;left:43%;scale:.85;
+  }
+  #scene:has(#conversation > .cast-left [data-portrait=elizabeth]):has(#conversation > .answers:not([hidden])):not(:has(#conversation > .answers > button:nth-child(3))) #date {
+    top:auto;bottom:4px;left:2px;transform-origin:bottom left;
+  }
+  #scene[data-story=true]:has(#conversation:not([hidden]) > .standing-window.cast) > #dialogue-visibility {
+    top:2px;right:2px;
+  }
   #scene #conversation:not([data-review=true]):has(> .cast-right [data-portrait=ciel]) > .answers:not([hidden]) {
+    /* Fit both buttons between the speakers' faces. */
+    inset:4% 29% auto auto;width:32%;max-height:50%;
+  }
+  #scene #conversation:not([data-review=true]):has(> .cast-right [data-portrait=ciel]) > .answers:not([hidden]):has(> button:nth-child(3)) {
+    /* Longer lists share the lower row with the dialogue card. */
+    inset:auto 2% 5px auto;width:38%;max-height:60%;
     grid-template-columns:repeat(2,minmax(0,1fr));
   }
-  #scene #conversation[data-sebastian-frame]:not([data-review=true]):has(> .cast-right [data-portrait=ciel]) > .answers[role=group]:not([hidden]) {
-    width:52%;max-height:43%;top:5%;right:12%;
+  #scene #conversation:has(> .cast-right [data-portrait=ciel]) > .answers:has(> button:nth-child(3)) > button {
+    padding-inline:4px;
+  }
+  #scene #conversation:has(> .cast-right [data-portrait=ciel]) > .answers > button:last-child:nth-child(odd) {
+    grid-column:1/-1;
   }
   #scene[data-story=true]:has(#conversation > .answers:not([hidden])) > #dialogue-visibility {
     top:2%;right:3%;
@@ -347,7 +388,7 @@ html[data-game-motion=gentle] #ciel-greet > .greeting-hop {
   #scene #conversation:has(> .cast-left [data-portrait=elizabeth]) {--cast-card-right:0%}
   #scene #conversation:has(> .cast-left [data-portrait=elizabeth]) > .standing-window.cast-left {left:16%}
   #scene #conversation:has(> .cast-left [data-portrait=elizabeth]) > .standing-window.cast-right {left:84%}
-  #scene #conversation:not([data-review=true]):has(> .cast-left [data-portrait=elizabeth]):has(> article.dialogue) > article.dialogue:not(#impact-summary) {
+  #scene #conversation:not([data-review=true]):has(> .cast-left [data-portrait=elizabeth]):not(:has(> .answers > button:nth-child(3))) > article.dialogue:not(#impact-summary) {
     inset:auto 0 5px;margin-inline:auto;width:50%;
   }
   #scene #conversation:not([data-review=true]):has(> #impact-summary) > article#impact-summary {width:min(100%,42rem)}
