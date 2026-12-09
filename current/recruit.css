@@ -59,6 +59,13 @@
 }
 #scene #conversation > .standing-window.cast-left {left:33%}
 #scene #conversation > .standing-window.cast-right {left:78%}
+/* Bring Sebastian and Ciel a little closer within their responsive positions. */
+#scene #conversation:has(> .cast-left > [data-portrait=seb]):has(> .cast-right > [data-portrait=ciel]) > .standing-window.cast-left {
+  margin-left:3%;
+}
+#scene #conversation:has(> .cast-left > [data-portrait=seb]):has(> .cast-right > [data-portrait=ciel]) > .standing-window.cast-right {
+  margin-left:-3%;
+}
 #scene #conversation .farewell-stage > .cast-left {left:26%}
 #scene #conversation .farewell-stage > .cast-right {left:74%}
 /* The oldest portrait has 1.1% transparent space above Elizabeth's ribbon. */
