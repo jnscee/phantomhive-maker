@@ -699,7 +699,7 @@ async function check(browserType){
           const art=im.getBoundingClientRect(),crop=im.parentElement.getBoundingClientRect();
           return {height:art.height,visible:crop.height,floor:art.bottom-im.closest('#conversation').getBoundingClientRect().bottom};
         });
-        assert.ok(Math.abs(inConversation.height-geometry.h)<1,'Ciel must match the home portrait at age '+age);
+        assert.ok(inConversation.height>geometry.h*.9&&inConversation.height<geometry.h*.95,'Ciel should be slightly smaller in dialogue at age '+age);
         assert.ok(Math.abs(inConversation.visible-inConversation.height)<1&&Math.abs(inConversation.floor)<1);
       }
       await page.evaluate(()=>{state=initial();state.phase='plan';tab='estate';render();});

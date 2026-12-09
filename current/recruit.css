@@ -43,9 +43,9 @@
 #scene :is(#conversation,#opening-cast,.farewell-stage)[data-sebastian-frame] {
   --cast-unit:calc(var(--portrait-scene-height) * 1.016 / var(--standing-frame-height,1));
 }
-/* Ciel keeps the home portrait's full size beside every conversation partner. */
+/* A small dialogue reduction balances Ciel's head against the other portraits. */
 #scene :is(#conversation,#opening-cast,.farewell-stage) > .standing-window.cast:has(> [data-portrait=ciel]) {
-  --window-height:var(--home-ciel-art-height);
+  --window-height:calc(var(--home-ciel-art-height) * .92);
 }
 #scene :is(#conversation,#opening-cast,.farewell-stage) > .standing-window.cast > [data-portrait=ciel] {
   height:100%;
