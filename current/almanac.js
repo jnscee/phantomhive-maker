@@ -576,7 +576,7 @@ function relapseNotice(run){
 function healthNotice(run){
   const relapse=relapseNotice(run);
   if(relapse)return relapse;
-  if(run.ill??run.illness)return "도련님은 요양 중입니다. 예약한 수업료는 그대로 지급됩니다.";
+  if(run.ill??run.illness)return "도련님은 병중입니다. 각 일정 전에 요양할지 정할 수 있습니다. 예약한 수업료는 그대로 지급됩니다.";
   if(run.stress>70)return "도련님, 손이 떨리십니다. 다음 일정까지 밀어붙이면 몸이 더 상할 겁니다.";
   const {onset}=illnessLimits(run);
   if(run.stress>=onset-12)return "도련님 얼굴에 피로가 짙습니다.";

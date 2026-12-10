@@ -30,7 +30,10 @@ function courseTuition(run,id){
 function plannedTuition(){
   return scheduledActivities(state).reduce((sum,id)=>sum+courseTuition(state,id),0);
 }
-function careActivity(run,planned){return run.ill && planned!=="rest" && planned!=="recovery"?"recovery":planned;}
+function needsSickLeaveChoice(run){
+  const seq=run.sequence,id=run.plan[seq?.index];
+  return Boolean(run.ill && actions[id] && id!=="rest" && id!=="recovery" && seq.sickChoice?.slot!==seq.index);
+}
 function initial(){
   return startAccounts({owlSeed:Math.floor(Math.random()*0x100000000),v:1,unifiedAbilityCaps:true,abilityScale:abilityMax,duration:35,people:{},jobs:{},annex:{bedroom:1,garden:1,guard:1,quarters:1},month:1,phase:"contract",openingLine:0,openingEdition:3,storyPageEdition:5,fund:500,hp:76,stress:20,motivation:70,
     stats:{지성:18,기품:14,매력:8,경영:5,통찰:30,의지:125,체력:50},
@@ -134,10 +137,8 @@ function scheduleNote(id){
   const a=actions[id];
   const projection=projectTraining(selectedSlot);
   updateIllness(projection);
-  const actual=careActivity(projection,id);
   const hp=projection.hp,stress=projection.stress,prior={...projection.stats};
-  applyActivity(projection,actual,"steady",id);
-  if(actual!==id)return "병환 · "+actions[actual].name+" 예정";
+  applyActivity(projection,id,"steady");
   const keys=Object.keys(a.gains);
   if(trainingTradeoffs[id]&&!advancedCourse(projection,id))keys.push(trainingTradeoffs[id]);
   const effects=keys.map(k=>[k,projection.stats[k]-prior[k]]);
@@ -263,7 +264,7 @@ function overdueArrival(run){
 function settleMonth(){
   if(prepareContest(state))return;
   const duel=state.sequence.duel;
-  const {unit,demand,receipt=state.price,investment,opening:before,sickAbsence,strainedRide}=state.sequence;
+  const {unit,demand,receipt=state.price,investment,opening:before,sickAbsence,workedWhileIll,strainedRide}=state.sequence;
   const trainingPaid=state.sequence.trainingPaid??state.plan.reduce((sum,id)=>sum+(actions[id]?.cost||0),0);
   const visitAdvance=state.sequence.visitAdvance||0;
   const trade=state.sequence.trade,retailSold=state.sequence.retailSold??state.sequence.sold;
@@ -283,7 +284,7 @@ function settleMonth(){
   const care=plannedCareLevel(state);
   const stillFrail=state.relapseStage>0 && state.hp<50;
   const vulnerable=care===0 ? state.hp<=65 || state.relapseStage>0 : state.hp<50;
-  if(care<2 && (stillFrail || (sickAbsence && vulnerable))){
+  if(care<2 && (stillFrail || ((sickAbsence||workedWhileIll) && vulnerable))){
     state.relapseStage=Math.min(2,(state.relapseStage||0)+1);
   }else state.relapseStage=0;
   const product=state.product;
@@ -468,7 +469,7 @@ function finishEventChoice(event){
   delete state.termPage;delete state.termOutcome;
   state.pending=null;
   if(event.beforeSlot&&state.phase==="slotEvent"){
-    state.sequence.overloadReviewed=true;
+    if(event.id==="discipline")state.sequence.overloadReviewed=true;
     enterSlot();return;
   }
   if(state.sequence?.readingVisitOutcome){
@@ -651,9 +652,8 @@ function projectTraining(beforeSlot=null){
     if(slot===beforeSlot)break;
     if(!actions[id])continue;
     updateIllness(run);
-    const actual=careActivity(run,id);
-    applyActivity(run,actual,lessonResult(run,actual,slot),id);
-    run.counts[actual]=(run.counts[actual]||0)+1;
+    applyActivity(run,id,lessonResult(run,id,slot));
+    run.counts[id]=(run.counts[id]||0)+1;
   }
   if(beforeSlot===null)applyEstateTraining(run);
   return run;
