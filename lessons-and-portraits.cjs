@@ -353,6 +353,63 @@ async function checkMonthlyScreens(page){
   assert.ok(mark.every(size=>Math.abs(size-13.6)<.1),JSON.stringify(mark));
 }
 
+async function checkDeliveryDialogue(page){
+  await page.goto(base+"?story-preview=merchantDeliveryBell",{waitUntil:"domcontentloaded"});
+  await page.emulateMedia({reducedMotion:"reduce"});
+  const card=page.locator("#conversation > article.dialogue");
+  await card.waitFor();
+  await page.waitForLoadState("load");
+  await page.waitForFunction(()=>{
+    const scene=document.getElementById("scene");
+    return Math.abs(parseFloat(scene.style.getPropertyValue("--portrait-scene-height"))-scene.clientHeight)<1;
+  });
+  const stage=await page.locator("#scene").boundingBox();
+  const frame=await card.boundingBox();
+  assert.match(await card.innerText(),/거래처 주인은 어제 온 짐이/);
+  assert.ok(Math.abs(frame.x+frame.width/2-stage.x-stage.width/2)<2);
+  assert.ok(stage.y+stage.height-frame.y-frame.height>=12);
+  async function checkFrame(){
+    const box=await card.boundingBox();
+    for(const key of ["x","y","width","height"])assert.ok(Math.abs(box[key]-frame[key])<=2,key+" changed on the next dialogue page");
+  }
+  for(let i=0;i<4;i++){
+    await card.locator(".line-next").click();
+    await checkFrame();
+  }
+  const choices=page.locator("#conversation > .answers");
+  const list=await choices.boundingBox();
+  assert.ok(list.y+list.height<=frame.y);
+  await card.getByRole("button",{name:"단서 다시 보기"}).click();
+  await page.locator("#company-evidence").getByRole("button",{name:"닫기"}).click();
+  await choices.locator('[data-action="choose:1"]').click();
+  await checkFrame();
+  await card.locator('[data-action="term-close"]').click();
+}
+
+async function checkHandoffToolbar(page){
+  await openGame(page);
+  await page.evaluate(()=>{
+    state=initial();state.contractFiled=true;tab="plan";
+    state.openingLine=openingLines.findIndex(line=>line.text.startsWith("아직 저택에 돌아와"));
+    render();stopOpeningAuto();drawOpening();
+  });
+  const toolbar=page.locator("#overture > .opening-top");
+  const portraits=page.locator("#opening-cast .standing-window > img");
+  assert.equal(await portraits.count(),2);
+  await portraits.evaluateAll(images=>Promise.all(images.map(img=>img.decode())));
+  await page.waitForFunction(()=>{
+    const bar=document.querySelector("#overture > .opening-top").getBoundingClientRect();
+    return [...document.querySelectorAll("#opening-cast .cast > img")].every(img=>img.getBoundingClientRect().top>=bar.bottom);
+  });
+  await toolbar.locator("#opening-prev").click();
+  await page.locator("#opening-next").click();
+  assert.match(await page.locator("#opening-line").innerText(),/세바스찬 씨, 잠시 손을/);
+  await toolbar.locator("#dialogue-visibility").click();
+  assert.ok(await page.locator("#opening-dialogue").isHidden());
+  await page.locator("#dialogue-visibility").click();
+  assert.ok(await page.locator("#opening-dialogue").isVisible());
+}
+
 // Older campaigns can still have the May 1886 exhibition booked.
 async function checkExhibitionClosing(page){
   await openGame(page);
@@ -592,6 +649,8 @@ async function check(browserType){
         assert.equal(await reading.locator('[data-action^="fair-closing-next"]').count(),0);
       }
       await checkExhibitionClosing(fairPage);
+      await checkDeliveryDialogue(fairPage);
+      if(viewport.width===390)await checkHandoffToolbar(fairPage);
       await fairPage.close();
       assert.equal(await page.locator('#overture').isVisible(),false);
       await page.locator('.book-cover [data-action="reset"]').click();
