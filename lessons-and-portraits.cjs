@@ -944,16 +944,26 @@ async function check(browserType){
           return {
             fullArt:art.width>0 && art.left>=crop.left-1 && art.right<=crop.right+1 && art.top>=crop.top-1 && art.bottom<=crop.bottom+1,
             onFrame:Math.abs(art.bottom-scene.bottom)<=2,
-            centered:Math.abs((art.left+art.right-talk.left-talk.right)/2)<=1,
+            besideOrCentered:matchMedia("(orientation:portrait) and (max-width:650px)").matches
+              ? art.right<=talk.left+1
+              : Math.abs((art.left+art.right-talk.left-talk.right)/2)<=1,
             clearOfShelf:art.top>=shelf.bottom-1 || art.left>=shelf.right-1
           };
         });
-        assert.deepEqual(fit,{fullArt:true,onFrame:true,centered:true,clearOfShelf:true});
+        assert.deepEqual(fit,{fullArt:true,onFrame:true,besideOrCentered:true,clearOfShelf:true});
       }
       await checkShopPortrait();
       await page.mouse.move(0,0);
       assert.deepEqual(await buttonFinish(page.locator('.goods-ticket[aria-pressed="false"]').first()),baseFinish);
       assert.deepEqual(await buttonFinish(page.locator('.goods-ticket[aria-pressed="true"]')),activeFinish);
+      if(viewport.width===390){
+        const list=await page.locator(".goods-list").boundingBox();
+        const first=await page.locator(".goods-ticket").first().boundingBox();
+        const purchase=await page.locator(".shop-buy").boundingBox();
+        assert.ok(list.height>=first.height*2 && first.height>=44 && purchase.height>=44);
+        const room=await page.locator("#scene").boundingBox();
+        assert.ok(purchase.y+purchase.height<=room.y+room.height);
+      }
       const charmBefore=await page.evaluate(()=>state.stats.매력);
       await page.locator('[data-action="goods:birds"]').click();
       await checkShopPortrait();

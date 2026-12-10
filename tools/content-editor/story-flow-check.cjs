@@ -130,7 +130,8 @@ async function musicAssignment({page,button,label,saved,search,game}){
     const frame=await (await page.locator("#game-dialog iframe").elementHandle()).contentFrame();
     await frame.waitForLoadState("load");
     await frame.waitForFunction(track=>typeof musicPlayer!=="undefined"&&musicPlayer.backgroundTrack===track,expected);
-    await button("닫기").press("Space");
+    // The game iframe can reclaim focus as its scene starts playing.
+    await page.locator("#game-dialog form button").evaluate(button=>button.click());
     await page.locator("#game-dialog").waitFor({state:"hidden"});
   };
   await checkPreviewTrack("harvest");
