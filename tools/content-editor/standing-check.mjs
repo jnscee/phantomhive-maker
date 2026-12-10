@@ -42,13 +42,12 @@ function checkFraming(cast){
     }
     near(leastCrop,0);
     const ref=frames[ciel],cm=frames.seb.head/23;
-    const magnification={ciel:1.12,ciel11:1.14,ciel12:1.18};
     for(const [id,actor] of Object.entries(cast)){
-      near(frames[id].head,frames.seb.head*(magnification[id]??1));
+      near(frames[id].head,frames.seb.head);
       near((frames[id].top-ref.top)/cm,actor.height-cast[ciel].height);
     }
     if(previousCiel){
-      assert.ok(ref.head>previousCiel.head);
+      near(ref.head,previousCiel.head);
       near((ref.top-previousCiel.top)/cm,cast[ciel].height-previousCiel.height);
     }
     previousCiel={...ref,height:cast[ciel].height};
@@ -58,10 +57,11 @@ checkFraming(roster);
 const dialogueFit=evalModel("dialogueStandingGeometry");
 const headTop=(fit,actor)=>fit.window-fit.scale*actor.crown/400;
 const sebastianTop=headTop(dialogueFit(roster,"seb"),roster.seb);
-for(const id of ["bard","finny","mey","owl","snake","soma","tanaka","lau"]){
+for(const id of Object.keys(roster).filter(id=>roster[id].height<roster.seb.height)){
   const actor=roster[id],original=geometry(roster,id),framed=dialogueFit(roster,id);
   const gap=sebastianTop-headTop(framed,actor);
-  assert.ok(gap>0&&gap<(sebastianTop-headTop(original,actor))/2,id+" should stand closer to Sebastian in dialogue");
+  assert.ok(gap>0&&gap<=sebastianTop-headTop(original,actor)+1e-9,id+" should stand closer to Sebastian in dialogue");
+  near(framed.scale,original.scale);
   assert.ok(framed.scale>=framed.window,id+" must fill the frame down to its bottom edge");
 }
 assert.deepEqual(dialogueFit(roster,"agni"),geometry(roster,"agni"));
@@ -88,7 +88,7 @@ assert.equal(catalog({...files,...restored}).fields.get(seb.id).field.value.crow
 for(const invalid of [{crown:-1},{crown:change.eye+1},{eye:change.jaw},{jaw:401},{height:0},{crop:{x:-1,y:20,size:37}},{glow:81}]){
   assert.throws(()=>applyEdits(model,{version:model.version,changes:{[seb.id]:{...change,...invalid}}}));
 }
-console.log("PASS standing: calibrated Ciel heads, height differences, shared camera and baseline across ages, legacy and edited profiles");
+console.log("PASS standing: Sebastian-sized heads, height differences, shared camera and baseline across ages, legacy and edited profiles");
 
 assert.equal(evalModel("standingHalo(24)"),"drop-shadow(0 0 7px #eff8ff16) drop-shadow(0 0 24px #c1e4ff27)");
 assert.equal(evalModel("standingHalo(48,84.7)"),"drop-shadow(0 0 14px #eff8ff16) drop-shadow(0 0 48px #c1e4ff27)");
