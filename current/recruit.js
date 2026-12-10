@@ -279,23 +279,6 @@ function observePortraitStage(stage){
     new MutationObserver(()=>frameStandingCast(host)).observe(host,{childList:true});
     frameStandingCast(host);
   }
-  // A long translation can outgrow the narrow two-shot card. Give it the full
-  // reading width when needed so the final action stays with the reply.
-  let readingFrame=0;
-  function fitReadingCard(){
-    if(readingFrame)return;
-    readingFrame=requestAnimationFrame(()=>{
-      readingFrame=0;
-      if(!conversation.hasAttribute("data-sebastian-frame"))return;
-      const card=conversation.querySelector(":scope > article.dialogue:not(#impact-summary)");
-      if(!card||!card.clientHeight||conversation.querySelector(":scope > .answers:not([hidden])"))return;
-      card.removeAttribute("data-wide-reading");
-      if(card.scrollHeight>card.clientHeight+1)card.setAttribute("data-wide-reading","");
-    });
-  }
-  new MutationObserver(fitReadingCard).observe(conversation,{subtree:true,childList:true,characterData:true});
-  new ResizeObserver(fitReadingCard).observe(stage);
-  document.fonts?.addEventListener("loadingdone",fitReadingCard);
   function placeToggle(){
     const bar=opening && !opening.hidden && opening.dataset.signing!=="true" && opening.dataset.voiceOnly!=="true"
       ? opening.querySelector(".opening-top")
