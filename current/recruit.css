@@ -600,4 +600,85 @@ html:lang(en) #calendar .card-bank .lesson:not(.visit-card) .planner-icon {
   #scene #overture:not([data-voice-only=true]) .opening-mat {
     padding-inline:4%;padding-bottom:var(--reading-bottom);
   }
+
+  /* Size the two painted heads from the same camera, even on tall phones. */
+  #scene #conversation:has(> .cast > [data-portrait=seb]):has(> .cast > [data-portrait=ciel]) {
+    --duo-unit:calc(var(--home-ciel-art-height) * .92 / var(--ciel-scale));
+    --cast-unit:min(var(--duo-unit),calc(var(--portrait-scene-height) / var(--standing-frame-height)));
+
+    &:has(> article.dialogue:not(#impact-summary)) {
+      --cast-reading-row:min(9rem,31%);
+      grid-template-rows:minmax(0,1fr) auto var(--cast-reading-row) var(--cast-reading-inset);
+
+      > .standing-window.cast {
+        --camera:min(var(--duo-unit),195%);
+        grid-area:1/1/2/2;bottom:0;
+        height:min(calc(var(--duo-unit) * var(--figure-scale)),calc(100% - var(--camera) * (1 - var(--figure-scale))));
+      }
+      > .standing-window.cast > img {height:calc(var(--duo-unit) * var(--figure-scale))}
+      > .answers:not([hidden]) {
+        grid-area:2/1;grid-template-columns:repeat(2,minmax(0,1fr));
+        max-height:calc(var(--portrait-scene-height) * .27);
+        padding:0;gap:4px;
+      }
+      > .answers > button:last-child:nth-child(odd) {grid-column:1/-1}
+      > article.dialogue {grid-area:3/1}
+      &:has(> .recruit-controls) {padding-top:calc(var(--reader-bar-height) + 2 * var(--reader-bar-gap))}
+    }
+  }
+}
+
+/* Keep the choice row in the grid while its buttons are hidden and inert. */
+@media (max-width:960px) and (orientation:portrait) {
+  #scene[data-story=true]:is(:has(#conversation[data-review=true]),:has(#conversation > .cast > [data-portrait=seb]):has(#conversation > .cast > [data-portrait=ciel])) > #dialogue-visibility {
+    inset:4px 4px auto auto;
+  }
+  #scene[data-art-only=true] #conversation:has(> .cast > [data-portrait=seb]):has(> .cast > [data-portrait=ciel]) > .answers:not([hidden]) {display:grid!important}
+}
+
+.review-sheet {display:contents}
+@media (max-width:960px) and (orientation:portrait) {
+  #scene #conversation[data-review=true]:not([hidden]) {
+    display:grid;grid-template:minmax(0,1fr) auto 12px / minmax(0,1fr);
+
+    > .review-butler.standing-window {
+      --cast-unit:min(calc(var(--portrait-scene-width) * .81),calc(var(--portrait-scene-height) * .79));
+      grid-area:1/1/2/2;inset:auto auto 0 55%;
+      width:62%;height:min(100%,var(--window-height));translate:-50% 0;
+    }
+    > .review-sheet {
+      grid-area:2/1;justify-self:center;position:relative;z-index:5;
+      display:block;width:94%;max-height:calc(var(--portrait-scene-height) * .72);
+      box-sizing:border-box;overflow:auto;overscroll-behavior:contain;pointer-events:auto;
+      border:1px solid var(--reading-border);border-radius:12px;
+      color:var(--reading-ink);background:var(--reading-glass);box-shadow:var(--reading-shadow);
+      -webkit-backdrop-filter:var(--hud-glass-blur);backdrop-filter:var(--hud-glass-blur);
+    }
+    .review-sheet > :is(.review-bubble,.review-slip) {
+      position:static;inset:auto;width:auto;max-height:none;margin:0;
+      background:none;border:0;border-radius:0;box-shadow:none;overflow:visible;
+      -webkit-backdrop-filter:none;backdrop-filter:none;
+      padding:9px clamp(10px,3.6cqw,18px);
+    }
+    .review-bubble::after {display:none}
+    .review-bubble > h2 {font-size:1.05rem}
+    .review-bubble > p {font-size:.94rem;line-height:1.5}
+    .review-sheet > .review-slip {padding-block:0;border-top:1px solid var(--read-rule)}
+    .review-slip h3 {margin:8px 0 4px;font-size:1rem}
+    .delta-row {
+      grid-template-columns:minmax(3em,auto) 3ch 3ch minmax(1rem,1fr) 4.2em;
+      padding-block:2px;gap:3px;font-size:.85rem;
+    }
+    .review-slip > div:last-child {
+      position:sticky;bottom:0;padding:5px 0 8px;margin:0;
+    }
+    .review-slip button[data-action^="next-turn:"] {
+      width:100%;min-height:44px;background-color:var(--read-control);
+      -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+    }
+  }
+  #scene[data-art-only=true] #conversation > .review-sheet {
+    visibility:hidden;pointer-events:none;
+    > :is(.review-bubble,.review-slip) {display:block!important}
+  }
 }

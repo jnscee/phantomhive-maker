@@ -410,6 +410,63 @@ async function checkHandoffToolbar(page){
   assert.ok(await page.locator("#opening-dialogue").isVisible());
 }
 
+async function checkMobileChatPortraits(page){
+  await openGame(page);
+  for(const month of [1,14,26]){
+    await page.evaluate(month=>{
+      state=initial();state.phase="plan";state.month=month;tab="chat";render();
+    },month);
+    const images=page.locator("#conversation > .cast > img");
+    await images.evaluateAll(items=>Promise.all(items.map(img=>img.decode())));
+    const faces=await images.evaluateAll(items=>items.map(img=>{
+      const id=img.dataset.portrait==="ciel"?cielStandingId(currentCielAge()):"seb";
+      const profile=standingProfiles[id],rect=img.getBoundingClientRect(),unit=rect.height/400;
+      return {head:(profile.jaw-profile.crown)*unit,chin:rect.y+profile.jaw*unit};
+    }));
+    assert.equal(faces.length,2);
+    const [seb,ciel]=faces;
+    assert.ok(seb.head/ciel.head>.78 && seb.head/ciel.head<1.15,JSON.stringify(faces));
+    const answers=page.locator("#conversation > .answers");
+    const choices=await answers.boundingBox();
+    assert.ok(seb.chin<ciel.chin && ciel.chin<choices.y);
+    await answers.locator('[data-action="chatline:health"]').click();
+    assert.equal(await page.locator('[data-action="chatline:health"]').count(),0);
+  }
+}
+
+async function checkMobileLessonReview(page){
+  await openGame(page);
+  await page.evaluate(()=>{
+    state=initial();state.phase="plan";tab="plan";
+    state.month=state.planMonth=1;state.visit="none";
+    state.plan=["etiquette","etiquette","study"];execute();stopPlayback();
+    state.sequence.index=1;state.sequence.grade="great";state.sequence.remark=0;
+    state.phase="review";render();
+  });
+  await page.waitForLoadState("load");
+  await page.waitForFunction(()=>{
+    const scene=document.getElementById("scene");
+    return Math.abs(parseFloat(scene.style.getPropertyValue("--portrait-scene-height"))-scene.clientHeight)<1;
+  });
+  const sheet=page.locator(".review-sheet");
+  const button=sheet.getByRole("button",{name:"하순으로"});
+  const bounds=await sheet.boundingBox(),stage=await page.locator("#conversation").boundingBox();
+  assert.match(await sheet.innerText(),/귀족 예법 · 대성공/);
+  assert.ok(bounds.width>stage.width*.85 && bounds.y>stage.y+stage.height*.2,JSON.stringify({bounds,stage}));
+  const hit=()=>button.evaluate(el=>{
+    const r=el.getBoundingClientRect();
+    return r.height>=44 && el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+  });
+  assert.ok(await hit());
+  await sheet.evaluate(el=>{el.scrollTop=el.scrollHeight;});
+  assert.ok(await hit());
+  await page.locator("#dialogue-visibility").click();
+  await sheet.waitFor({state:"hidden"});
+  await page.locator("#dialogue-visibility").click();
+  await button.click();
+  assert.equal(await sheet.count(),0);
+}
+
 // Older campaigns can still have the May 1886 exhibition booked.
 async function checkExhibitionClosing(page){
   await openGame(page);
@@ -650,7 +707,11 @@ async function check(browserType){
       }
       await checkExhibitionClosing(fairPage);
       await checkDeliveryDialogue(fairPage);
-      if(viewport.width===390)await checkHandoffToolbar(fairPage);
+      if(viewport.width===390){
+        await checkHandoffToolbar(fairPage);
+        await checkMobileChatPortraits(fairPage);
+        await checkMobileLessonReview(fairPage);
+      }
       await fairPage.close();
       assert.equal(await page.locator('#overture').isVisible(),false);
       await page.locator('.book-cover [data-action="reset"]').click();
@@ -786,10 +847,17 @@ async function check(browserType){
         const inConversation=await page.locator('#conversation .cast [data-portrait=ciel]').evaluate(async im=>{
           await im.decode();
           const art=im.getBoundingClientRect(),crop=im.parentElement.getBoundingClientRect();
-          return {height:art.height,visible:crop.height,floor:art.bottom-im.closest('#conversation').getBoundingClientRect().bottom};
+          const host=im.closest('#conversation'),choices=host.querySelector(':scope > .answers');
+          const mobilePair=matchMedia('(max-width:960px) and (orientation:portrait)').matches && host.querySelector('[data-portrait=seb]');
+          const floor=mobilePair?choices.getBoundingClientRect().top:host.getBoundingClientRect().bottom;
+          return {height:art.height,visible:crop.height,floor:crop.bottom-floor,mobilePair:Boolean(mobilePair)};
         });
         assert.ok(inConversation.height>geometry.h*.9&&inConversation.height<geometry.h*.95,'Ciel should be slightly smaller in dialogue at age '+age);
-        assert.ok(Math.abs(inConversation.visible-inConversation.height)<1&&Math.abs(inConversation.floor)<1);
+        if(inConversation.mobilePair){
+          assert.ok(inConversation.visible>inConversation.height*.35 && Math.abs(inConversation.floor)<2);
+        }else{
+          assert.ok(Math.abs(inConversation.visible-inConversation.height)<1 && Math.abs(inConversation.floor)<1);
+        }
       }
       await page.evaluate(()=>{state=initial();state.phase='plan';tab='estate';render();});
       const londonTab=page.getByRole('button',{name:'타운하우스',exact:true});
