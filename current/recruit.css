@@ -618,7 +618,7 @@ html:lang(en) #calendar .card-bank .lesson:not(.visit-card) .planner-icon {
       > .standing-window.cast > img {height:calc(var(--duo-unit) * var(--figure-scale))}
       > .answers:not([hidden]) {
         grid-area:2/1;grid-template-columns:repeat(2,minmax(0,1fr));
-        max-height:calc(var(--portrait-scene-height) * .27);
+        max-height:min(12.5rem,calc(var(--portrait-scene-height) * .40));
         padding:0;gap:4px;
       }
       > .answers > button:last-child:nth-child(odd) {grid-column:1/-1}
@@ -638,6 +638,7 @@ html:lang(en) #calendar .card-bank .lesson:not(.visit-card) .planner-icon {
 
 .review-sheet {display:contents}
 @media (max-width:960px) and (orientation:portrait) {
+  #scene:has(#conversation[data-review=true]:not([hidden])) > #date {inset:4px auto auto 4px}
   #scene #conversation[data-review=true]:not([hidden]) {
     display:grid;grid-template:minmax(0,1fr) auto 12px / minmax(0,1fr);
 

@@ -90,7 +90,7 @@ const bgmAssignments={
   "event:season-28": "companyFair",
   "event:birthday": "daily"
 };
-const activityTrackDefaults={etiquette:"etiquette",dance:"dance",music:"violin","현장 실습":"business","휴식":"manor"};
+const activityTrackDefaults={etiquette:"etiquette",dance:"dance",music:"violin","현장 실습":"business","휴식":"daily"};
 function activityTrack(id){
   const category=categories.find(([,ids])=>ids.includes(id))?.[0];
   return bgmAssignments["activity:"+id]||activityTrackDefaults[id]||activityTrackDefaults[category]||"study";

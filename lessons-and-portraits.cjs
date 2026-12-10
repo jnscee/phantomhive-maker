@@ -467,6 +467,37 @@ async function checkMobileLessonReview(page){
   assert.equal(await sheet.count(),0);
 }
 
+async function checkRestMusic(page){
+  await openGame(page);
+  await page.evaluate(()=>{
+    state=initial();tab="plan";state.phase="plan";state.month=state.planMonth=1;
+    state.visit="none";state.plan=["rest","rest","study"];execute();stopPlayback();persist();
+    writeSaveBook({auto:saves.auto});
+  });
+  await page.addInitScript(()=>{
+    window.testMusic=[];
+    window.Audio=new Proxy(window.Audio,{construct(Audio,args){
+      const el=new Audio(...args);
+      window.testMusic.push(el);
+      return el;
+    }});
+  });
+  await page.reload({waitUntil:"domcontentloaded"});
+  await page.locator(".book-cover .cover-name h2").click();
+  const playing=file=>page.waitForFunction(file=>window.testMusic.some(el=>
+    el.src.endsWith("/"+file) && !el.paused && el.currentTime>0 && el.volume>0
+  ),file);
+  await playing("manor.mp3");
+  await page.locator('[data-action="cover:continue"]').click();
+  await playing("daily.mp3");
+  await page.waitForFunction(()=>window.testMusic.some(el=>el.src.endsWith("/manor.mp3") && el.paused));
+  await page.evaluate(()=>{state.phase="review";render();});
+  assert.equal(await page.evaluate(()=>trackForView()),"daily");
+  await page.locator('.review-slip [data-action^="next-turn:"]').click();
+  assert.equal(await page.evaluate(()=>state.sequence.activity||state.plan[state.sequence.index]),"rest");
+  await playing("daily.mp3");
+}
+
 // Older campaigns can still have the May 1886 exhibition booked.
 async function checkExhibitionClosing(page){
   await openGame(page);
@@ -711,6 +742,7 @@ async function check(browserType){
         await checkHandoffToolbar(fairPage);
         await checkMobileChatPortraits(fairPage);
         await checkMobileLessonReview(fairPage);
+        await checkRestMusic(fairPage);
       }
       await fairPage.close();
       assert.equal(await page.locator('#overture').isVisible(),false);
