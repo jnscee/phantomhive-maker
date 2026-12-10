@@ -97,7 +97,7 @@
 }
 /* Leave space beside the reading card for the shorter character's face. */
 @media (min-width:701px) and (orientation:landscape), (min-width:961px) and (orientation:portrait) {
-  #scene #conversation:has(> .standing-window.cast) {
+  #scene #conversation:has(> .standing-window.cast) > article.dialogue {
     --reading-width:min(50%,38rem);
     --reading-min-height:0;
     --reading-bottom:clamp(6px,1.5cqw,16px);

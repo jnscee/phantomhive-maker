@@ -353,6 +353,35 @@ async function checkMonthlyScreens(page){
   assert.ok(mark.every(size=>Math.abs(size-13.6)<.1),JSON.stringify(mark));
 }
 
+// Older campaigns can still have the May 1886 exhibition booked.
+async function checkExhibitionClosing(page){
+  await openGame(page);
+  await page.evaluate(()=>{
+    state=normalizeSave(initial());tab="plan";
+    Object.assign(state,{phase:"plan",month:5,planMonth:5,plan:["study","study",null],visit:"none",
+      fairTickets:{kensington1886:{product:"toys"}}});
+    execute();prepareContest(state);
+  });
+  const judging=page.locator(".duel-screen > .dialogue");
+  const frame=await judging.boundingBox();
+  const stage=await page.locator("#scene").boundingBox();
+  await judging.locator('[data-action="fair-next:0"]').click();
+  await judging.locator('[data-action="fair-next:1"]').click();
+  await page.getByRole("button",{name:"결과창 닫기"}).click();
+  const closing=page.locator("#conversation .contest-closing > .dialogue");
+  assert.match(await closing.innerText(),/심사표를 접어 견본 상자에 넣고/);
+  for(let i=0;i<3;i++){
+    const box=await closing.boundingBox();
+    assert.ok(Math.abs(box.x-frame.x)<=2 && Math.abs(box.width-frame.width)<=2 &&
+      box.y>=stage.y && box.y+box.height<stage.y+stage.height &&
+      box.y+box.height>stage.y+stage.height*.85,
+      "Closing dialogue must stay centered on the judging rail and inside the stage");
+    await closing.locator(".line-next").click();
+  }
+  assert.equal(await closing.count(),0);
+  assert.notEqual(await page.evaluate(()=>state.pending),"contest-kensington1886");
+}
+
 async function check(browserType){
   const browser=await browserType.launch({headless:true,...(browserType===chromium&&process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});
   try{
@@ -529,7 +558,7 @@ async function check(browserType){
       assert.deepEqual(lines[0],["",narration]);
       assert.ok(!(await award.innerText()).includes(narration));
       await award.getByRole('button',{name:'결과창 닫기',exact:true}).click();
-      const reading=fairPage.locator('#conversation > article.dialogue');
+      const reading=fairPage.locator('#conversation .contest-closing > article.dialogue');
       assert.ok(await reading.isVisible());
       assert.equal(await reading.locator('p').evaluate(e=>getComputedStyle(e).color),'rgb(23, 45, 70)');
       assert.equal(await fairPage.locator('#conversation .duel-stage').count(),0);
@@ -562,6 +591,7 @@ async function check(browserType){
         }
         assert.equal(await reading.locator('[data-action^="fair-closing-next"]').count(),0);
       }
+      await checkExhibitionClosing(fairPage);
       await fairPage.close();
       assert.equal(await page.locator('#overture').isVisible(),false);
       await page.locator('.book-cover [data-action="reset"]').click();

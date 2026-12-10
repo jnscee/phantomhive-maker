@@ -94,10 +94,11 @@
 .fair-options button {text-align:left;padding:.5rem .65rem}
 .fair-options button small {display:block;font-size:.875rem;line-height:1.4;margin-top:.15rem}
 .fair-notice .fair-prize {color:#f0d79d;font-size:.875rem}
-#scene #conversation:has(.contest-screen) {
+#scene #conversation:has(.contest-screen:where(:not(.contest-closing))) {
   position:absolute;inset:0;display:block;padding:0;z-index:12;pointer-events:auto;
 }
-#scene:has(#conversation:not([hidden]) .contest-screen) :is(#dialogue-visibility,#date,#money) {visibility:hidden}
+#scene:has(#conversation:not([hidden]) .contest-screen) :is(#date,#money),
+#scene:has(#conversation:not([hidden]) .contest-screen:where(:not(.contest-closing))) #dialogue-visibility {visibility:hidden}
 .contest-screen {
   display:flex;flex-direction:column;gap:.65rem;height:100%;overflow:auto;box-sizing:border-box;
   padding:clamp(.65rem,3%,2rem);word-break:keep-all;overflow-wrap:anywhere;color:#f5ecda;
@@ -397,6 +398,12 @@ html:is([data-fair-preview],[data-story-preview]) :is(#system-menu,#mobile-menu)
   #conversation .contest-screen:has(> :is(article.dialogue,.award-sheet)) {padding-inline:2%}
   #scene #conversation .contest-screen > :is(article.dialogue,.award-sheet) {width:100%}
 }
+/* Keep the closing lines on the contest reading rail above the full-size cast. */
+#conversation .contest-screen.contest-closing {
+  position:absolute;inset:0;z-index:2;justify-content:flex-end;
+  background:none;border-color:transparent;pointer-events:none;
+}
+#conversation .contest-closing > .dialogue {pointer-events:auto}
 html[data-fair-preview] .preview-fairs {padding-block-start:clamp(1.6rem,3.3cqw,3rem)}
 html[data-fair-preview] #conversation .contest-screen {padding-block-start:.6rem}
 @media(max-width:540px){

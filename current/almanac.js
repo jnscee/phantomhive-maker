@@ -339,7 +339,7 @@ function contestClosingScene(fair,entry){
     sceneStanding("시엘","right",portraits.시엘);
   const next='<button type="button" class="line-next" data-action="fair-closing-next:'+page+'" aria-label="'+(last?'행사 마치기':'다음 대사')+'"><span aria-hidden="true">▼</span></button>';
   return '<div class="review-room" style="background-image:url(&quot;'+sceneArt[fair.room]+'&quot;)"></div>'+cast+
-    sceneLine(escapeHTML(speaker),escapeHTML(text),next,'aria-live="polite"');
+    '<div class="contest-screen contest-closing">'+sceneLine(escapeHTML(speaker),escapeHTML(text),next,'aria-live="polite"')+'</div>';
 }
 function contestResultSlip(fair,entry){
   const duel=entry.duel;
