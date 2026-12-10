@@ -381,6 +381,8 @@ for(const subject of run('Object.keys(advancedLessons)')){
   }
 }
 setup('state.ill=true;state.hp=10;state.stress=99;state.plan=["study","rest","rest"];state.sequence={index:0};enterSlot()');
+assertOk('state.pending==="sickSchedule"&&!state.counts.study');
+run('choose(0)');
 assertOk('state.sequence.activity==="recovery"&&state.stats.체력===50');
 
 for(const [key,first] of [["study",3],["music",4],["practicum",4]]){
@@ -1121,7 +1123,7 @@ run('state.hp=52');
 assertOk('criticalHealth(state)');
 // High stress spends condition on work; sick leave requires low condition as well.
 setup('state.hp=76;state.stats.체력=50;state.motivation=70;state.stress=75;updateIllness(state)');
-assertOk('!state.ill && healthNotice(state).includes("손이 떨리") && careActivity(state,"accounts")==="accounts"');
+assertOk('!state.ill && healthNotice(state).includes("손이 떨리") && !needsSickLeaveChoice(state)');
 for(const [stress,loss] of [[70,0],[71,1],[80,4],[90,7],[100,10]]){
   Object.assign(ctx,{stress,loss});
   assertOk('overworkLoss(stress,actions.accounts)===loss && overworkLoss(stress,actions.rest)===0');
@@ -1137,6 +1139,8 @@ run('state.stress=60;updateIllness(state)');assertOk('!state.ill');
 setup('state.hp=25;state.stress=20;updateIllness(state)');assertOk('!state.ill');
 for(const condition of ['state.motivation=100;state.stress=illnessLimits(state).stamina','state.stats.체력=500;state.motivation=20;state.stress=illnessLimits(state).spirit']){
   setup('state.hp=35;'+condition+';state.plan=["exercise","rest","rest"];state.visit="library";state.qty=0;execute()');
+  assertOk('state.pending==="sickSchedule" && state.fund===state.sequence.opening.fund');
+  run('state=normalizeSave(saves.auto);choose(0);choose(0)');
   assertOk('state.phase==="scene" && state.sequence.activity==="recovery" && state.sequence.onSickLeave');
   assertOk('state.sequence.trainingPaid===actions.exercise.cost && state.fund===state.sequence.opening.fund-actions.exercise.cost && !state.counts.exercise');
   run('state=normalizeSave(saves.auto)');
@@ -1162,19 +1166,39 @@ for(const [hp,stress,plan,doctor,stage,ending] of [
   run('updateIllness(state)');
   if(doctor)run('handleAction("doctor",null,true)');
   const predicted=run('projectTraining().hp');
-  run('execute();state=normalizeSave(saves.auto);for(let i=0;i<3;i++){if(state.pending==="discipline"){handleAction("term-next:0");choose(1)}continueSequence()}');
-  assert.equal(run('state.hp'),predicted);
+  run('execute();state=normalizeSave(saves.auto);for(let i=0;i<3;i++){if(state.pending==="discipline"){handleAction("term-next:0");choose(1)}if(state.pending==="sickSchedule")choose(0);continueSequence()}');
+  if(!run('state.counts.recovery'))assert.equal(run('state.hp'),predicted);
   assert.equal(run('state.relapseStage'),stage);
   assert.equal(run('state.report.training'),run('plannedTuition()'));
   run('state.phase="result";advance()');
   assert.equal(run('state.ending'),ending);
 }
+// Declining treatment keeps the scheduled workload and can lead to the illness ending.
+setup('state.hp=20;state.stress=95;state.unwell=0;state.qty=0;state.fund=1500;state.visit="none"');
+for(let month=1;month<=2;month++){
+  run('state.plan=["exercise","exercise","exercise"];state.visit="none";state.phase="plan";state.planMonth=state.month;state.qty=0;updateIllness(state)');
+  const projected=run('projectTraining().hp');
+  run('execute()');
+  for(let slot=0;slot<3;slot++){
+    assertOk('state.pending==="sickSchedule" && state.phase==="slotEvent"');
+    run('state=normalizeSave(saves.auto);choose(1);choose(1)');
+    assertOk('state.phase==="scene" && state.sequence.activity==="exercise" && !state.sequence.onSickLeave');
+    run('continueSequence()');
+  }
+  assert.equal(run('state.hp'),projected);
+  run('state.phase="result";advance()');
+}
+assertOk('state.ending==="ill" && state.counts.exercise===6 && !state.counts.recovery');
 setup('delete state.relapseStage;state.hp=30;state.stress=illnessLimits(state).onset;state.plan=["exercise","exercise","exercise"];state.qty=0;state.visit="none";execute()');
+assertOk('state.pending==="sickSchedule"');
+run('choose(0)');
 assertOk('state.hp===53 && state.sequence.sickAbsence');
 setup('state.plan=["walk","walk","walk"];state.visit="none";state.price=40;state.qty=0;state.stock.toys=25;execute()');
 run('state.sequence.trade.holding=13;persist();state=normalizeSave(saves.auto);settleMonth()');
 assertOk('state.report.storage===13');
 setup('state.hp=24;state.stress=100;state.qty=0;state.plan=["exercise","rest","recovery"];state.visit="none";state.fund=plannedTuition()-1;updateIllness(state);execute()');
+assertOk('state.pending==="sickSchedule"');
+run('choose(0)');
 assertOk('state.phase==="scene" && state.sequence.onSickLeave && state.fund===actions.rest.cost+actions.recovery.cost-1');
 setup('state.hp=20;state.stress=100;state.visit="library";persist()');
 assertOk('state.ill && !hasPendingVisit()');
@@ -1572,8 +1596,12 @@ for(const option of [0,1]){
   assertOk('state.events.filter(entry=>entry.id==="discipline"&&entry.slot===0).length===1&&state.sequence.before["스트레스"]===72');
   assert.equal(Boolean(run('state.ill')),Boolean(option));
   run('state=normalizeSave(saves.auto);state.stress=75;continueSequence()');
-  assertOk('state.phase==="scene"&&state.sequence.index===1');
-  assert.equal(run('state.sequence.activity'),option?'recovery':'etiquette');
+  if(option){
+    assertOk('state.pending==="sickSchedule"');
+    run('state=normalizeSave(saves.auto);choose(1);choose(1)');
+    assertOk('state.sequence.workedWhileIll && !state.sequence.onSickLeave && state.counts.etiquette===1');
+  }
+  assertOk('state.phase==="scene" && state.sequence.index===1 && state.sequence.activity==="etiquette"');
 }
 setup('state.plan=["study","etiquette","inquiry"];state.visit="none";state.hp=42;state.stress=63;execute()');
 assertOk('state.phase==="scene"&&!state.ill&&state.sequence.index===0');

@@ -248,7 +248,7 @@ function reviewMarkup(){
   const lead=preferred[0]||(["건강","스트레스","의욕"].find(k=>after[k]!==seq.before[k]));
   if(!changed.length&&!seq.grade)line="오늘 기록은 지난 순과 같군요. 다음에는 다른 과목을 편성해 보시겠습니까, 도련님?";
   if(worriedAboutMoney(state)&&id==="rest")line="쉬시라고 비워 둔 오후였는데요. 도련님께서 석탄 배달표를 세 번이나 검산하셨더군요.";
-  if(seq.onSickLeave)line=state.ill?"체온계를 여기 두겠습니다. 오늘 남은 일은 제가 물리겠습니다.":"열이 내렸습니다. 다음 일정은 아침 식사 뒤에 시작하지요.";
+  if(seq.onSickLeave)line=state.ill?"체온계를 여기 두겠습니다. 다음 일정까지는 눈을 좀 붙이시지요.":"열이 내렸습니다. 다음 일정은 아침 식사 뒤에 시작하지요.";
   else if(state.ill)line="오늘 수업은 여기까지입니다. 다음 선생님께는 제가 편지를 보내지요.";
   const note=lead?statLabel(lead)+' '+seq.before[lead]+' → '+after[lead]+' ('+signed(after[lead]-seq.before[lead])+')':"이번 순에는 수치 변화가 없습니다.";
   const rows=changed.map(k=>deltaRow(k,seq.before[k],after[k])).join('');

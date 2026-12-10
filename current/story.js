@@ -174,6 +174,13 @@ function initialEvents(){
      {label:"교육 일정 완화",result:"스트레스 -12"},
      {label:"기존 일정 유지",result:"의지 +5 · 의욕 -5"}
    ]},
+  {id:"sickSchedule",title:"병중 일정",speaker:"세바스찬",beforeSlot:true,
+   lines:[["세바스찬","아직 열이 내리지 않았습니다, 도련님. {slot}의 「{activity}」 일정은 물리고 침실에서 쉬시겠습니까?"]],
+   sees:needsSickLeaveChoice,
+   choices:[
+     choice("이번 순은 요양한다","예약된 일정 대신 요양",()=>{state.sequence.sickChoice={slot:state.sequence.index,recover:true};}),
+     choice("예정대로 진행한다","예정된 일정 유지",()=>{state.sequence.sickChoice={slot:state.sequence.index,recover:false};})
+   ]},
   {id:"proof",visitPlace:"library",title:"가문 장부 복원",speaker:"증빙",
    text:"가문 심의에 제출할 장부 원본을 발견했습니다.",
    sees:s=>s.month>=2&&!s.flags.deed&&(s.visit==="library"||s.counts.inquiry>=2),

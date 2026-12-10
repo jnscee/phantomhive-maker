@@ -450,24 +450,6 @@ html[data-game-motion=gentle] #ciel-greet > .greeting-hop {
 .lau-counter .shop-effect b[data-direction="-1"] {color:#ffc3b1;background:#ee9b8d19}
 .lau-counter .shop-purchase small,.lau-counter .shop-unavailable {display:block;margin:.35rem 0 0;color:#c6d6e5;font-size:.78rem;line-height:1.4}
 .lau-counter .shop-purchase small {font-size:.68rem}
-@media(orientation:portrait) and (max-width:650px) {
-  #scene[data-mode=market] :is(.lau-counter,.lau-standing) {
-    --counter-gap:.4rem;grid-template-columns:minmax(0,1fr);column-gap:0;padding-inline:8cqw;
-  }
-  #scene[data-mode=market] .lau-counter {
-    height:100%;min-height:100%;grid-template-rows:auto minmax(5rem,1fr) auto auto;
-    row-gap:var(--counter-gap);padding-block:.45rem 1.3rem;
-  }
-  #scene[data-mode=market] .sheet-head {padding:clamp(20px,6vw,34px) 12% 8px}
-  #scene[data-mode=market] .shop-purse {grid-area:1/1;justify-self:end}
-  #scene[data-mode=market] .lau-counter .goods-list {grid-area:2/1;max-height:none}
-  .lau-counter .shop-details {display:contents}
-  #scene[data-mode=market] .shop-purchase {grid-area:3/1}
-  .lau-counter .shop-talk {grid-area:4/1;align-self:end}
-  .lau-counter::after {content:"";grid-area:4/1;min-height:25svh;pointer-events:none}
-  #scene[data-mode=market] .lau-standing {height:min(28svh,16rem)}
-  #scene[data-mode=market] .lau-standing > img[data-portrait=lau] {grid-column:1}
-}
 @media(orientation:landscape) and (max-height:530px) {
   #scene[data-mode=market] .sheet-head {padding:.18rem 12%}
   #scene[data-mode=market] :is(.lau-counter,.lau-standing) {
@@ -681,5 +663,109 @@ html:lang(en) #calendar .card-bank .lesson:not(.visit-card) .planner-icon {
   #scene[data-art-only=true] #conversation > .review-sheet {
     visibility:hidden;pointer-events:none;
     > :is(.review-bubble,.review-slip) {display:block!important}
+  }
+}
+
+/* Keep the shelves scrollable while the selected item and Lau stay in view. */
+@media (orientation:portrait) and (max-width:650px), (orientation:landscape) and (max-height:530px) {
+  #scene[data-mode=market] #sheet:not([hidden]) {
+    --merchant-width:clamp(62px,24%,116px);
+    --shop-gutter:clamp(6px,2.6cqw,14px);
+    display:grid;grid-template:auto minmax(0,1fr) auto / minmax(0,1fr) auto auto;
+    row-gap:var(--shop-gutter);overflow:hidden;
+
+    #panel,.lau-counter {display:contents}
+    .lau-counter::after {content:none}
+    &::before {
+      content:"";grid-area:1/1/2/-1;background:var(--dialogue-glass);
+      border-bottom:1px solid var(--reading-border);
+    }
+    .sheet-head {display:contents}
+    #sheet-title {
+      grid-area:1/1;align-self:center;position:relative;margin:0 var(--shop-gutter);
+      font-size:clamp(1rem,4.7cqw,1.35rem);line-height:1.14;overflow-wrap:anywhere;
+    }
+    .sheet-head button {
+      grid-area:1/3;position:relative;align-self:center;min-height:44px;
+      margin:0 var(--shop-gutter);padding-inline:.45rem;
+    }
+    .shop-purse {
+      grid-area:1/2;position:relative;z-index:1;place-self:center end;margin:0;
+      display:flex;align-items:baseline;gap:.3rem;padding:0;
+      background:none;border:0;box-shadow:none;color:#ede2c5;white-space:nowrap;
+    }
+    .shop-purse span {font-size:.72rem}
+    .shop-purse strong {font-size:.98rem;font-variant-numeric:tabular-nums}
+    .goods-list {
+      grid-area:2/1/3/-1;box-sizing:border-box;width:auto;margin:0 var(--shop-gutter);
+      max-height:none;gap:6px;padding:0 3px 1px 0;scrollbar-gutter:auto;overscroll-behavior:contain;
+    }
+    .goods-section {padding:6px;background-color:#122236a8}
+    .goods-section h4 {margin:0 0 4px;line-height:1.2}
+    .goods-shelf {grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+    .goods-ticket {
+      aspect-ratio:auto;min-height:48px;min-width:0;padding:4px 6px;
+      grid-template:"icon name" auto "icon price" auto / clamp(25px,8.4cqw,38px) minmax(0,1fr);
+      align-content:center;align-items:center;justify-items:start;gap:2px 5px;text-align:start;
+    }
+    .goods-ticket img {width:100%;max-height:36px}
+    .goods-ticket b {font-size:.83rem;line-height:1.16;word-break:normal;overflow-wrap:anywhere}
+    .goods-ticket strong {justify-self:start;font-size:.82rem;line-height:1.1;font-variant-numeric:tabular-nums}
+    .goods-ticket:last-child:nth-child(odd) {
+      grid-column:1/-1;
+      grid-template:"icon name price" auto / clamp(25px,8.4cqw,38px) minmax(0,1fr) auto;
+    }
+    .lau-standing {
+      position:absolute;grid-area:3/1/4/-1;inset:auto auto 0 0;
+      width:var(--merchant-width);height:100%;padding:0;scrollbar-gutter:auto;
+      grid-template:minmax(0,1fr)/minmax(0,1fr);
+    }
+    .lau-standing > img {grid-area:1/1;place-self:end center}
+    .shop-details {
+      display:grid;grid-area:3/1/4/-1;grid-template:minmax(0,auto) auto/minmax(0,1fr);
+      box-sizing:border-box;justify-self:stretch;gap:0;min-height:0;width:auto;
+      max-height:calc(var(--portrait-scene-height) * .53);
+      margin:0 var(--shop-gutter) var(--shop-gutter) var(--merchant-width);
+      background:var(--reading-glass);color:var(--reading-ink);border:1px solid var(--reading-border);
+      border-radius:10px;box-shadow:var(--reading-shadow);backdrop-filter:blur(9px);
+    }
+    .shop-talk,.shop-purchase {
+      grid-area:auto;inset:auto;align-self:stretch;box-sizing:border-box;margin:0;
+      width:auto;min-height:0;padding:7px 9px;border:0;border-radius:0;
+      background:none;color:inherit;box-shadow:none;text-shadow:none;backdrop-filter:none;
+    }
+    .shop-talk {overflow:auto;max-height:6.2rem;overscroll-behavior:contain}
+    .shop-talk p {font-size:.88rem;line-height:1.35;overflow-wrap:anywhere}
+    .shop-talk small {color:var(--reading-label);font-size:.75rem}
+    .shop-purchase {border-top:1px solid var(--read-rule)}
+    .shop-purchase header {color:var(--reading-ink);gap:5px}
+    .shop-purchase header b {font-size:.92rem}
+    .shop-buy {min-height:44px;padding:.2rem .55rem}
+    .shop-effects {margin:4px 0 0}
+    .shop-effect {color:var(--reading-ink);border-color:var(--read-rule)}
+    .shop-effect dd,.shop-purchase small,.shop-unavailable {color:var(--reading-label)}
+    .shop-effect b[data-direction="1"] {color:var(--read-gain)}
+    .shop-effect b[data-direction="-1"] {color:var(--read-loss)}
+    .shop-unavailable,.shop-purchase small {overflow-wrap:anywhere}
+  }
+}
+
+@media (orientation:landscape) and (max-height:530px) {
+  #scene[data-mode=market] #sheet:not([hidden]) {
+    --shop-gutter:5px;
+    grid-template: auto minmax(0,1fr) / minmax(0,1fr) clamp(44px,10%,75px) minmax(0,.48fr) auto auto;
+    #sheet-title {grid-column:1/4}
+    .shop-purse {grid-column:4}
+    .sheet-head button {grid-column:5}
+    .goods-list {grid-area:2/1/3/2;margin-right:0;margin-bottom:5px}
+    .lau-standing {grid-area:2/2/3/3;width:100%}
+    .shop-details {
+      grid-area:2/3/3/-1;align-self:end;max-height:100%;
+      margin:0 var(--shop-gutter) var(--shop-gutter) 0;
+    }
+    .shop-talk,.shop-purchase {padding:4px 7px}
+    .shop-talk {max-height:4.7rem}
+    .goods-ticket {grid-template-columns:24px minmax(0,1fr);gap:2px 3px;padding:4px}
+    .goods-ticket:last-child:nth-child(odd) {grid-template-columns:24px minmax(0,1fr) auto}
   }
 }

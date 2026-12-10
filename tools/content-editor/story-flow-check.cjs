@@ -125,13 +125,16 @@ async function musicAssignment({page,button,label,saved,search,game}){
   await entries.filter({hasText:"봉인된 장부"}).click();
   await label("이벤트 BGM").selectOption("harvest");
   await button("게임에서 미리보기 ↗").click();
-  const checkTrack=async expected=>{
+  const checkPreviewTrack=async expected=>{
     await game.locator('script[src="editor-preview.js"]').waitFor({state:"attached"});
     const frame=await (await page.locator("#game-dialog iframe").elementHandle()).contentFrame();
+    await frame.waitForLoadState("load");
     await frame.waitForFunction(track=>typeof musicPlayer!=="undefined"&&musicPlayer.backgroundTrack===track,expected);
+    // The game iframe can reclaim focus as its scene starts playing.
+    await page.locator("#game-dialog form button").evaluate(button=>button.click());
+    await page.locator("#game-dialog").waitFor({state:"hidden"});
   };
-  await checkTrack("harvest");
-  await button("닫기").click();
+  await checkPreviewTrack("harvest");
   await button("브라우저에 저장").click();
   await saved();
   await page.reload();
@@ -141,12 +144,10 @@ async function musicAssignment({page,button,label,saved,search,game}){
   await entries.filter({hasText:"바이올린"}).click();
   assert.equal(await label("일정 BGM").inputValue(),"romantic");
   await button("게임에서 미리보기 ↗").click();
-  await checkTrack("romantic");
-  await button("닫기").click();
+  await checkPreviewTrack("romantic");
   await label("일정 BGM").selectOption("");
   await button("게임에서 미리보기 ↗").click();
-  await checkTrack("violin");
-  await button("닫기").click();
+  await checkPreviewTrack("violin");
   await button("수정 취소").click();
 }
 

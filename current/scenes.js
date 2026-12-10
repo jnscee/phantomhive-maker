@@ -182,13 +182,15 @@ function restInsteadOfLesson(){
 function enterSlot(){
   const seq=state.sequence,planned=state.plan[seq.index];
   updateIllness(state);
-  const warning=events.find(event=>event.beforeSlot);
-  if(!seq.overloadReviewed&&warning.sees(state)){
+  const warning=events.find(event=>event.beforeSlot && (event.id!=="discipline"||!seq.overloadReviewed) && event.sees(state));
+  if(warning){
     delete state.termPage;
     state.pending=warning.id;state.phase="slotEvent";tab="plan";persist();render(true);return;
   }
-  const id=careActivity(state,planned);
-  seq.activity=id;seq.onSickLeave=Boolean(state.ill);
+  const wasIll=Boolean(state.ill);
+  const id=seq.sickChoice?.slot===seq.index && seq.sickChoice.recover?"recovery":planned;
+  seq.activity=id;seq.onSickLeave=wasIll && (id==="rest"||id==="recovery");
+  if(wasIll&&!seq.onSickLeave)seq.workedWhileIll=true;
   // Use the fee booked for this slot, including absences and mid-month promotions.
   const paid=seq.bookedFees?.[seq.index]??actions[planned].cost;
   seq.trainingPaid??=state.plan.slice(0,seq.index).reduce((total,key)=>total+actions[key].cost,0);
@@ -208,7 +210,7 @@ function enterSlot(){
   }
   state.counts[id]=(state.counts[id]||0)+1;
   if(seq.onSickLeave&&id!==planned)state.log.push(actions[planned].name+" 결석 · 요양으로 대체 · 예약 비용 "+money(paid));
-  if(!seq.onSickLeave&&state.ill)state.log.push("병환 · 다음 일정부터 요양");
+  if(!wasIll&&state.ill)state.log.push("병환 · 다음 일정 전 요양 권고");
   if(seq.onSickLeave&&!state.ill)state.log.push("컨디션 회복 · 다음 순부터 일정에 복귀");
   seq.after=snapStats(state);
   state.log.push(slotNames[seq.index]+" · "+courseName(id)+" · "+(seq.grade?lessonGrades[seq.grade].label+" · ":"")+changes.join(" / "));

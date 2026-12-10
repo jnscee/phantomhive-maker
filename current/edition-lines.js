@@ -1,5 +1,13 @@
 // Display text indexed by the original Korean. Columns: English, Japanese.
-const editionLines = {"{slot}에는 「{activity}」 일정이 있습니다. 이번에는 저택에서 쉬시겠습니까?":
+const editionLines = {
+"체온계를 여기 두겠습니다. 다음 일정까지는 눈을 좀 붙이시지요.":["I shall leave the thermometer here. Do try to sleep until your next engagement.", "体温計はこちらに置いておきます。次のご予定まで、少しお休みくださいませ。"],
+"도련님은 병중입니다. 각 일정 전에 요양할지 정할 수 있습니다. 예약한 수업료는 그대로 지급됩니다.":["The young master is ill. Before each scheduled activity you may choose sick leave. The booked fee is still payable.", "坊ちゃんは病中です。予定の前に療養するか選べます。予約した受講料はそのまま支払われます。"],
+"병중 일정":["Schedule during illness", "病中の予定"],
+"아직 열이 내리지 않았습니다, 도련님. {slot}의 「{activity}」 일정은 물리고 침실에서 쉬시겠습니까?":["Your fever has yet to break, young master. Shall I cancel ‘{activity}’ for {slot} so you can rest in your room?", "坊ちゃん、まだ熱がおありです。{slot}の「{activity}」はお断りして、お部屋でお休みになりますか？"],
+"이번 순은 요양한다":["Take sick leave this session", "今回は療養する"],
+"예약된 일정 대신 요양":["Took sick leave for the booked session", "予定を見送って療養した"],
+"병환 · 다음 일정 전 요양 권고":["Fell ill · sick leave will be offered before the next activity", "発症 · 次の予定の前に療養を提案"],
+"{slot}에는 「{activity}」 일정이 있습니다. 이번에는 저택에서 쉬시겠습니까?":
 ["You have “{activity}” scheduled for {slot}. Would you care to rest at the manor instead?","{slot}には「{activity}」のご予定がございます。今回はお屋敷でお休みになりますか？"],"저택에서 쉰다":
 ["Rest at the manor","屋敷で休む"],"예정대로 진행한다":
 ["Keep the scheduled activity","予定どおりにする"],"이번 일정을 저택 휴식으로 변경":
