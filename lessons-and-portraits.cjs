@@ -489,13 +489,16 @@ async function checkRestMusic(page){
   ),file);
   await playing("manor.mp3");
   await page.locator('[data-action="cover:continue"]').click();
-  await playing("daily.mp3");
+  await playing("extra-bgm-23734dde.mp3");
   await page.waitForFunction(()=>window.testMusic.some(el=>el.src.endsWith("/manor.mp3") && el.paused));
   await page.evaluate(()=>{state.phase="review";render();});
-  assert.equal(await page.evaluate(()=>trackForView()),"daily");
+  assert.equal(await page.evaluate(()=>musicTracks[trackForView()].title),"자유행동");
   await page.locator('.review-slip [data-action^="next-turn:"]').click();
   assert.equal(await page.evaluate(()=>state.sequence.activity||state.plan[state.sequence.index]),"rest");
-  await playing("daily.mp3");
+  await playing("extra-bgm-23734dde.mp3");
+  await page.evaluate(()=>{state.phase="visit";state.visit="garden";render();});
+  assert.equal(await page.evaluate(()=>musicTracks[trackForView()].title),"자유행동");
+  assert.equal(await page.evaluate(()=>trackForView()),await page.evaluate(()=>eventTrack("visitGardenMorning")));
 }
 
 // Older campaigns can still have the May 1886 exhibition booked.

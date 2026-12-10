@@ -90,7 +90,7 @@ const bgmAssignments={
   "event:season-28": "companyFair",
   "event:birthday": "daily"
 };
-const activityTrackDefaults={etiquette:"etiquette",dance:"dance",music:"violin","현장 실습":"business","휴식":"daily"};
+const activityTrackDefaults={etiquette:"etiquette",dance:"dance",music:"violin","현장 실습":"business","휴식":"extra-bgm-23734dde"};
 function activityTrack(id){
   const category=categories.find(([,ids])=>ids.includes(id))?.[0];
   return bgmAssignments["activity:"+id]||activityTrackDefaults[id]||activityTrackDefaults[category]||"study";
@@ -157,7 +157,7 @@ function trackForView(){
   if(tab==="company"||tab==="estate"||tab==="staffing"||tab==="townhouse")return "business";
   if(tab==="chat")return "daily";
   if(tab==="plan"){
-    if(state.phase==="visit")return eventTrack(state.sequence?.visitEvent);
+    if(state.phase==="visit")return eventTrack(state.sequence?.visitEvent,"extra-bgm-23734dde");
     if(state.phase==="event"||state.phase==="slotEvent"){
       const event=pendingEvent();
       if(event && Object.hasOwn(recruitScenes,event.id))return recruitTrack(event.id,recruitPage(event.id));
