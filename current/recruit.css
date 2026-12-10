@@ -656,7 +656,7 @@ html:lang(en) #calendar .card-bank .lesson:not(.visit-card) .planner-icon {
       -webkit-backdrop-filter:var(--hud-glass-blur);backdrop-filter:var(--hud-glass-blur);
     }
     .review-sheet > :is(.review-bubble,.review-slip) {
-      position:static;inset:auto;width:auto;max-height:none;margin:0;
+      position:static;inset:auto;width:auto;max-height:none;margin:0;overflow-wrap:anywhere;
       background:none;border:0;border-radius:0;box-shadow:none;overflow:visible;
       -webkit-backdrop-filter:none;backdrop-filter:none;
       padding:9px clamp(10px,3.6cqw,18px);
