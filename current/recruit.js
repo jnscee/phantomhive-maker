@@ -248,8 +248,7 @@ function recruitPage(id){
   const saved=pageAt(id,state.recruitPage?.id===id?state.recruitPage.at:0);
   return order.find(at=>at>=saved)??order.at(-1);
 }
-// Frame the NPCs against Sebastian, leaving room for taller cutouts.
-// Ciel and Elizabeth take their scale from the home portrait instead.
+// Frame the cast against Sebastian, leaving room for taller cutouts.
 function frameStandingCast(host){
   const figures=host.querySelectorAll(":scope > .standing-window");
   if(!figures.length)return;
@@ -364,10 +363,8 @@ function framedStanding(name,src,classes,profile=name,actorId,geometry=standingG
   const fit=geometry(standingProfiles,id??"seb");
   const glow=standingProfiles[id]?.glow;
   const portraitId=name==="시엘"?' data-portrait="ciel"':name==="엘리자베스"?' data-portrait="elizabeth"':id==="seb"?' data-portrait="seb"':id==="lau"?' data-portrait="lau"':"";
-  const ciel=standingProfiles[cielStandingId(age)],peer=standingProfiles[id];
-  const peerScale=name==="엘리자베스"&&peer?";--peer-head-scale:"+(ciel.jaw-ciel.crown)/(peer.jaw-peer.crown):"";
   const halo=glow==null?"":";--portrait-halo:"+standingHalo(glow,standingProfiles[id].glowTransparency);
-  return '<span class="standing-window '+classes+'"'+(glow==null?"":" data-halo")+' style="--figure-scale:'+fit.scale+';--figure-height:'+fit.window+peerScale+halo+'"><img'+portraitId+' src="'+src+'" alt="'+String(name).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;')+'"></span>';
+  return '<span class="standing-window '+classes+'"'+(glow==null?"":" data-halo")+' style="--figure-scale:'+fit.scale+';--figure-height:'+fit.window+halo+'"><img'+portraitId+' src="'+src+'" alt="'+String(name).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;')+'"></span>';
 }
 function sceneStanding(name,side,src,age,actorId){
   const profile=name==="엘리자베스"?name+(age||Number(document.getElementById("scene").dataset.castAge)+1):name;

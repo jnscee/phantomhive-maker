@@ -22,15 +22,15 @@ const standingProfiles={
 };
 const guestStandingArt={lau:"assets/npc-lau.webp",liz11:"assets/npc-lizzy-11.webp",liz12:"assets/portraits/elizabeth-12.webp",liz13:"assets/npc-lizzy.webp"};
 function cielStandingId(age){return age>=12?"ciel12":age===11?"ciel11":"ciel";}
-// Each stage unit represents 100 cm. Ciel's progressively narrower portraits
-// need more magnification to match the painted head width of the adult cast.
-const cielPortraitMagnification={ciel:1.12,ciel11:1.14,ciel12:1.18};
+// Each stage unit represents 100 cm. Match the painted crown-to-chin span
+// of Sebastian's portrait before framing the actors at their different heights.
+const standingHeadHeight=23;
 function standingLayout(profiles){
   const figures={};
   let highestBottom=-Infinity,lowestChin=Infinity,highestTop=-Infinity;
   for(const [id,actor] of Object.entries(profiles)){
     const crown=actor.crown??0;
-    const headHeight=23*(cielPortraitMagnification[id]??1);
+    const headHeight=standingHeadHeight;
     const cmPerPixel=headHeight/(actor.jaw-crown);
     const canvasHeight=400*cmPerPixel;
     const top=actor.height+crown*cmPerPixel;
@@ -52,13 +52,12 @@ function standingGeometry(profiles,id){
 }
 function dialogueStandingGeometry(profiles,id){
   const fit=standingGeometry(profiles,id),actor=profiles[id];
-  if(!actor||id.startsWith("ciel")||id.startsWith("liz")||actor.height>=profiles.seb.height)return fit;
+  if(!actor||actor.height>=profiles.seb.height)return fit;
   // In a waist-up shot a full-body height difference is exaggerated. Bring the
   // shorter NPCs' heads closer to Sebastian, revealing more torso where available.
-  const lift=(profiles.seb.height-actor.height)*.72/100;
-  const window=fit.window+lift;
-  const zoom=Math.min(window/fit.window,1.10);
-  return {scale:Math.max(window,fit.scale*zoom),window};
+  const child=id.startsWith("ciel")||id.startsWith("liz");
+  const lift=(profiles.seb.height-actor.height)*(child ? .45 : .72)/100;
+  return {scale:fit.scale,window:Math.min(fit.scale,fit.window+lift)};
 }
 function standingCamera(profiles){
   return profiles===standingProfiles?gameStandingLayout.camera:standingLayout(profiles).camera;

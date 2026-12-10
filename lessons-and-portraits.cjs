@@ -401,6 +401,11 @@ async function checkHandoffToolbar(page){
     const bar=document.querySelector("#overture > .opening-top").getBoundingClientRect();
     return [...document.querySelectorAll("#opening-cast .cast > img")].every(img=>img.getBoundingClientRect().top>=bar.bottom);
   });
+  const headSizes=await portraits.evaluateAll(images=>images.map(img=>{
+    const actor=img.dataset.portrait==="seb"?standingProfiles.seb:standingProfiles.tanaka;
+    return img.getBoundingClientRect().height*(actor.jaw-actor.crown)/400;
+  }));
+  assert.ok(Math.abs(headSizes[0]-headSizes[1])<1,JSON.stringify(headSizes));
   await toolbar.locator("#opening-prev").click();
   await page.locator("#opening-next").click();
   assert.match(await page.locator("#opening-line").innerText(),/세바스찬 씨, 잠시 손을/);
@@ -425,7 +430,7 @@ async function checkMobileChatPortraits(page){
     }));
     assert.equal(faces.length,2);
     const [seb,ciel]=faces;
-    assert.ok(seb.head/ciel.head>.78 && seb.head/ciel.head<1.15,JSON.stringify(faces));
+    assert.ok(Math.abs(seb.head-ciel.head)<1,JSON.stringify(faces));
     const answers=page.locator("#conversation > .answers");
     const choices=await answers.boundingBox();
     assert.ok(seb.chin<ciel.chin && ciel.chin<choices.y);
@@ -885,13 +890,16 @@ async function check(browserType){
           const host=im.closest('#conversation'),choices=host.querySelector(':scope > .answers');
           const mobilePair=matchMedia('(max-width:960px) and (orientation:portrait)').matches && host.querySelector('[data-portrait=seb]');
           const floor=mobilePair?choices.getBoundingClientRect().top:host.getBoundingClientRect().bottom;
-          return {height:art.height,visible:crop.height,floor:crop.bottom-floor,mobilePair:Boolean(mobilePair)};
+          const seb=host.querySelector('[data-portrait=seb]').getBoundingClientRect();
+          const profile=standingProfiles[cielStandingId(currentCielAge())];
+          return {height:art.height,visible:crop.height,floor:crop.bottom-floor,mobilePair:Boolean(mobilePair),
+            head:art.height*(profile.jaw-profile.crown)/400,sebHead:seb.height*(standingProfiles.seb.jaw-standingProfiles.seb.crown)/400};
         });
-        assert.ok(inConversation.height>geometry.h*.9&&inConversation.height<geometry.h*.95,'Ciel should be slightly smaller in dialogue at age '+age);
+        assert.ok(Math.abs(inConversation.head-inConversation.sebHead)<1,JSON.stringify(inConversation));
         if(inConversation.mobilePair){
           assert.ok(inConversation.visible>inConversation.height*.35 && Math.abs(inConversation.floor)<2);
         }else{
-          assert.ok(Math.abs(inConversation.visible-inConversation.height)<1 && Math.abs(inConversation.floor)<1);
+          assert.ok(inConversation.visible<=inConversation.height+1 && Math.abs(inConversation.floor)<1);
         }
       }
       await page.evaluate(()=>{state=initial();state.phase='plan';tab='estate';render();});
