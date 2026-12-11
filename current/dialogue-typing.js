@@ -21,9 +21,11 @@
     frame=0;
     CSS.highlights.delete(highlightName);
   }
+  const mobileReading=matchMedia("(max-width:960px) and (orientation:portrait), (max-height:550px) and (orientation:landscape)");
   function sync(){
     const next=scene.querySelector(selector);
-    if(!next||motionReduced()){
+    const choices=next?.closest("#conversation")?.querySelector(".answers:not([hidden]) button");
+    if(!next||motionReduced()||(mobileReading.matches && choices)){
       reveal();line=textNode=null;signature="";return;
     }
     // A settings change may re-render the same passage, including the prologue
@@ -70,6 +72,7 @@
     }
     tick(performance.now());
   }
+  mobileReading.addEventListener("change",sync);
   const watch=new MutationObserver(sync);
   for(const id of ["conversation","overture","panel","ciel-aside"]){
     watch.observe(document.getElementById(id),{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["hidden"]});

@@ -569,21 +569,21 @@ html:lang(en) #calendar .card-bank .lesson:not(.visit-card) .planner-icon {
     padding-inline:4%;padding-bottom:var(--reading-bottom);
   }
 
-  /* Size the two painted heads from the same camera, even on tall phones. */
-  #scene #conversation:has(> .cast > [data-portrait=seb]):has(> .cast > [data-portrait=ciel]) {
-    --duo-unit:calc(var(--home-ciel-art-height) * .92 / var(--ciel-scale));
-    --cast-unit:min(var(--duo-unit),calc(var(--portrait-scene-height) / var(--standing-frame-height)));
+  /* Size all dialogue portraits from the same camera, even on tall phones. */
+  #scene #conversation:not([data-review=true]):has(> .standing-window.cast) {
+    --dialogue-unit:calc(var(--home-ciel-art-height) * .92 / var(--ciel-scale));
+    --cast-unit:min(var(--dialogue-unit),calc(var(--portrait-scene-height) / var(--standing-frame-height)));
 
     &:has(> article.dialogue:not(#impact-summary)) {
       --cast-reading-row:min(9rem,31%);
       grid-template-rows:minmax(0,1fr) auto var(--cast-reading-row) var(--cast-reading-inset);
 
       > .standing-window.cast {
-        --camera:min(var(--duo-unit),195%);
+        --camera:min(var(--dialogue-unit),195%);
         grid-area:1/1/2/2;bottom:0;
-        height:min(calc(var(--duo-unit) * var(--figure-scale)),calc(100% - var(--camera) * (1 - var(--figure-scale))));
+        height:min(calc(var(--dialogue-unit) * var(--figure-scale)),calc(100% - var(--camera) * (1 - var(--figure-scale))));
       }
-      > .standing-window.cast > img {height:calc(var(--duo-unit) * var(--figure-scale))}
+      > .standing-window.cast > img {height:calc(var(--dialogue-unit) * var(--figure-scale))}
       > .answers:not([hidden]) {
         grid-area:2/1;grid-template-columns:repeat(2,minmax(0,1fr));
         max-height:min(12.5rem,calc(var(--portrait-scene-height) * .40));
@@ -601,7 +601,7 @@ html:lang(en) #calendar .card-bank .lesson:not(.visit-card) .planner-icon {
   #scene[data-story=true]:is(:has(#conversation[data-review=true]),:has(#conversation > .cast > [data-portrait=seb]):has(#conversation > .cast > [data-portrait=ciel])) > #dialogue-visibility {
     inset:4px 4px auto auto;
   }
-  #scene[data-art-only=true] #conversation:has(> .cast > [data-portrait=seb]):has(> .cast > [data-portrait=ciel]) > .answers:not([hidden]) {display:grid!important}
+  #scene[data-art-only=true] #conversation:not([data-review=true]):has(> .standing-window.cast) > .answers:not([hidden]) {display:grid!important}
 }
 
 .review-sheet {display:contents}
