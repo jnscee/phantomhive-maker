@@ -380,7 +380,7 @@ function sceneSpeaker(speaker){
 }
 function sceneLine(speaker,text,next,attributes="",heading=""){
   return '<article class="dialogue" '+attributes+'>'+sceneSpeaker(speaker)+heading+
-    '<p>'+text+' '+next+'</p></article>';
+    '<p>'+text+'</p>'+next+'</article>';
 }
 const novelExpressions={};
 const recruitNames={ciel:"시엘",ciel11:"시엘",ciel12:"시엘",seb:"세바스찬",finny:"피니안",mey:"메이린",owl:"올빼미",bard:"바르도",tanaka:"타나카",snake:"스네이크",soma:"소마",agni:"아그니"};
@@ -474,7 +474,11 @@ function bindSceneReader(host,at,end,text,onPage,onFinish,wait=0){
   function arm(){
     if(!recruitAuto||at===end)return;
     const delay=readingDelay(text,Math.min(6200,1700+text.length*90))+wait;
-    recruitTimer=setTimeout(()=>{if(line.isConnected&&!document.hidden)step(at+1);else stopRecruitAuto();},delay);
+    recruitTimer=setTimeout(()=>{
+      if(!line.isConnected||document.hidden)stopRecruitAuto();
+      else if(typeof turnDialoguePage==="function"&&turnDialoguePage(line))arm();
+      else step(at+1);
+    },delay);
   }
   function click(e){
     const control=e.target.closest("[data-read]");

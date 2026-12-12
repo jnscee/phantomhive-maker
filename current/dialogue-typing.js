@@ -118,3 +118,72 @@
   },true);
   sync();
 })();
+
+// Use the browser's line breaks for every language. Each column is exactly
+// one visible page, so translated text and inline markup stay intact.
+function turnDialoguePage(card,direction=1){
+  const text=card?.querySelector(":scope > p");
+  if(!text?.clientWidth)return false;
+  const page=Math.round(text.scrollLeft/text.clientWidth);
+  const target=page+direction;
+  if(target<0||target>=Math.round(text.scrollWidth/text.clientWidth))return false;
+  text.scrollLeft=target*text.clientWidth;
+  updateDialoguePage(card);
+  return true;
+}
+function updateDialoguePage(card){
+  const text=card.querySelector(":scope > p");
+  if(!text?.clientWidth)return;
+  if(text.scrollWidth>text.clientWidth+1)card.setAttribute("data-paged","");
+  text.scrollLeft=Math.round(text.scrollLeft/text.clientWidth)*text.clientWidth;
+  const more=Math.round(text.scrollLeft/text.clientWidth)+1<Math.round(text.scrollWidth/text.clientWidth);
+  if(!more)text.scrollLeft=text.scrollWidth;
+  card.toggleAttribute("data-more",more);
+  const button=card.querySelector(".page-continue");
+  if(more&&!card.querySelector(":scope > .line-next")){
+    const next=document.createElement("button");
+    next.type="button";
+    next.className="line-next page-continue";
+    next.textContent="▼";
+    next.setAttribute("aria-label",translatedLine("다음 대사"));
+    card.append(next);
+  }else if(!more){
+    button?.remove();
+  }
+}
+
+(()=>{
+  const host=document.getElementById("conversation");
+  let card=null;
+  const resize=new ResizeObserver(()=>{if(card)updateDialoguePage(card);});
+  function syncReadingCard(){
+    const current=host.querySelector(":scope > article.dialogue:not(#impact-summary), .contest-screen > article.dialogue");
+    if(current!==card){
+      resize.disconnect();
+      card=current;
+      const text=card?.querySelector(":scope > p");
+      if(!text)return;
+      card.classList.add("reading-card");
+      resize.observe(text);
+    }
+    if(card)updateDialoguePage(card);
+  }
+  new MutationObserver(syncReadingCard).observe(host,{subtree:true,childList:true,characterData:true});
+  document.fonts.ready.then(syncReadingCard);
+  window.addEventListener("resize",syncReadingCard);
+  function readPage(event){
+    if(!card||host.hidden||!card.getClientRects().length||window.getSelection()?.toString())return;
+    const button=event.target.closest("button");
+    const previous=event.key==="ArrowLeft"||button?.dataset.read==="previous";
+    if(event.type==="click"){
+      if(button&&!button.matches(".line-next,[data-read=previous]"))return;
+      if(!card.contains(event.target)&&!host.contains(button))return;
+    }else if(!card.dataset.book||event.altKey||event.ctrlKey||event.metaKey||
+      !["ArrowLeft","ArrowRight"].includes(event.key))return;
+    if(!turnDialoguePage(card,previous?-1:1)&&!button?.matches(".page-continue"))return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }
+  document.addEventListener("click",readPage,true);
+  document.addEventListener("keydown",readPage,true);
+})();
