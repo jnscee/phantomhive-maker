@@ -1151,8 +1151,7 @@ function recordPanel(){
     if(Object.hasOwn(recruitScenes,event.id)){
       const old=record.edition!=="canonical";
       const selected=event.choices[record.index];
-      const oldLabel=oldRecruitChoices[event.id]?.[record.index]||selected?.label||"영입 완료";
-      const note=old?"이전 회차의 선택 · "+oldLabel:recruitScenes[event.id].result+
+      const note=old?"이전 회차의 선택 · "+(selected?.label||"영입 완료"):recruitScenes[event.id].result+
         (event.choices.length>1&&selected?" · "+selected.label:"");
       return '<details><summary>'+monthText(record.month||state.month)+' · '+event.title+'</summary><p>'+note+'</p>'+btn('영입 장면 다시 보기','recruit-memory:'+event.id)+'</details>';
     }
