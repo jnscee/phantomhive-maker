@@ -569,6 +569,7 @@ html:lang(en) #calendar .card-bank .lesson:not(.visit-card) .planner-icon {
   }
   > .answers {margin:0;align-self:end;max-width:100%}
   &[data-more] > .answers {visibility:hidden}
+  &:has(> .answers:not(:empty)) {padding-block:8px;gap:2px}
   > .company-evidence-trigger {align-self:start}
 }
 #scene:has(#conversation:not([hidden]) > article.dialogue:not(#impact-summary)) #date {visibility:hidden}

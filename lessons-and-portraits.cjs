@@ -313,6 +313,7 @@ async function checkMonthlyScreens(page){
   await review.locator("button").click();
   await page.evaluate(()=>{state.sequence.visitEvent="visitCompanyBox";state.sequence.encounterPage=0;render();});
   const dialogue=page.locator("#conversation article.dialogue"), toggle=page.locator("#dialogue-visibility");
+  await readRemainingPages(dialogue);
   await dialogue.locator(".line-next").click();
   assert.equal(await dialogue.locator("small").innerText(),"시엘");
   assert.equal(await dialogue.locator("h2").count(),0);
@@ -322,6 +323,7 @@ async function checkMonthlyScreens(page){
   await toggle.click();assert.ok(!await dialogue.isVisible());await toggle.click();
   await dialogue.locator("p").click();
   assert.equal(await dialogue.locator("small").innerText(),"세바스찬");
+  await readRemainingPages(dialogue);
   await dialogue.locator(".line-next").click();
   assert.equal(await page.locator("#conversation .answers [data-action^='visit-choice:']").count(),2);
   await page.evaluate(()=>{
@@ -353,6 +355,18 @@ async function checkMonthlyScreens(page){
   assert.ok(mark.every(size=>Math.abs(size-13.6)<.1),JSON.stringify(mark));
 }
 
+async function readRemainingPages(card,checkFrame){
+  const text=card.locator(":scope > p");
+  const original=await text.textContent();
+  while(await card.getAttribute("data-more")!==null){
+    const before=await text.evaluate(p=>p.scrollLeft);
+    await card.locator(".line-next").click();
+    if(checkFrame)await checkFrame();
+    assert.equal(await text.textContent(),original);
+    assert.ok(await text.evaluate(p=>p.scrollLeft)>before,"Dialogue must move to the next page");
+  }
+}
+
 async function checkDeliveryDialogue(page){
   await page.goto(base+"?story-preview=merchantDeliveryBell",{waitUntil:"domcontentloaded"});
   await page.emulateMedia({reducedMotion:"reduce"});
@@ -372,23 +386,12 @@ async function checkDeliveryDialogue(page){
     const box=await card.boundingBox();
     for(const key of ["x","y","width","height"])assert.ok(Math.abs(box[key]-frame[key])<=2,key+" changed on the next dialogue page");
   }
-  async function readRemainingPages(){
-    const text=card.locator(":scope > p");
-    const original=await text.textContent();
-    while(await card.getAttribute("data-more")!==null){
-      const before=await text.evaluate(p=>p.scrollLeft);
-      await card.locator(".line-next").click();
-      await checkFrame();
-      assert.equal(await text.textContent(),original);
-      assert.ok(await text.evaluate(p=>p.scrollLeft)>before,"Delivery text must move to the next page");
-    }
-  }
   for(let i=0;i<4;i++){
-    await readRemainingPages();
+    await readRemainingPages(card,checkFrame);
     await card.locator('[data-action="term-next:'+i+'"]').click();
     await checkFrame();
   }
-  await readRemainingPages();
+  await readRemainingPages(card,checkFrame);
   const choices=page.locator("#conversation > .answers");
   const list=await choices.boundingBox();
   assert.ok(list.y+list.height<=frame.y);
@@ -396,7 +399,7 @@ async function checkDeliveryDialogue(page){
   await page.locator("#company-evidence").getByRole("button",{name:"닫기"}).click();
   await choices.locator('[data-action="choose:1"]').click();
   await checkFrame();
-  await readRemainingPages();
+  await readRemainingPages(card,checkFrame);
   await card.locator('[data-action="term-close"]').click();
 }
 
@@ -532,7 +535,9 @@ async function checkExhibitionClosing(page){
   const judging=page.locator(".duel-screen > .dialogue");
   const frame=await judging.boundingBox();
   const stage=await page.locator("#scene").boundingBox();
+  await readRemainingPages(judging);
   await judging.locator('[data-action="fair-next:0"]').click();
+  await readRemainingPages(judging);
   await judging.locator('[data-action="fair-next:1"]').click();
   await page.getByRole("button",{name:"결과창 닫기"}).click();
   const closing=page.locator("#conversation .contest-closing > .dialogue");
@@ -543,6 +548,7 @@ async function checkExhibitionClosing(page){
       box.y>=stage.y && box.y+box.height<stage.y+stage.height &&
       box.y+box.height>stage.y+stage.height*.85,
       "Closing dialogue must stay centered on the judging rail and inside the stage");
+    await readRemainingPages(closing);
     await closing.locator(".line-next").click();
   }
   assert.equal(await closing.count(),0);
@@ -607,6 +613,7 @@ async function check(browserType){
             if(viewport.width===1280)storyTransmission[theme]=await dialogueTransmission(dialogue,false);
           }
         }
+        await readRemainingPages(dialogue);
         await dialogue.getByRole('button',{name:'다음 대사'}).press('Enter');
         assert.equal(await weatherPage.evaluate(()=>state.phase),"plan");
         await weatherPage.evaluate(()=>{tab="plan";render();});
@@ -735,6 +742,7 @@ async function check(browserType){
         if(speaker)assert.equal(await reading.locator('small').innerText(),speaker);
         else assert.equal(await reading.locator('small').count(),0);
         assert.ok((await reading.locator('p').innerText()).includes(line));
+        await readRemainingPages(reading);
         await reading.locator('[data-action="fair-closing-next:'+page+'"]').click();
       }
       assert.equal(await reading.locator('[data-action^="fair-closing-next"]').count(),0);
@@ -754,6 +762,7 @@ async function check(browserType){
           assert.equal(await award.count(),0);
           assert.equal(await reading.locator('small').allTextContents().then(names=>names.join('')),speaker);
           assert.ok((await reading.innerText()).includes(line));
+          await readRemainingPages(reading);
           await reading.locator('[data-action="fair-closing-next:'+index+'"]').click();
         }
         assert.equal(await reading.locator('[data-action^="fair-closing-next"]').count(),0);
@@ -1018,7 +1027,10 @@ async function check(browserType){
           talkTrust('mey');
           advance();
         },{will,approved});
-        if(approved)await page.locator('[data-action="read-verdict"]').click();
+        if(approved){
+          await readRemainingPages(page.locator("#conversation > .dialogue"));
+          await page.locator('[data-action="read-verdict"]').click();
+        }
         assert.equal(await page.locator('.ending-cg').getAttribute('data-ending'),id);
         assert.equal(await page.locator('.ending-cg').getAttribute('src'),await page.evaluate(id=>{const first=endingScenes[id].lines[0];return 'assets/endings/'+(first[3]?.cg||first[2]||id)+'.webp';},id));
         await page.locator('.ending-cg').evaluate(im=>im.decode());
@@ -1029,6 +1041,7 @@ async function check(browserType){
         await page.locator('#dialogue-visibility').click();
         await page.locator('#conversation [data-read="skip"]').click();
         if(id==="releaseNoTitle"||id==="releaseTitle")assert.equal(await page.locator('.ending-cg').getAttribute('src'),'assets/endings/black.webp');
+        await readRemainingPages(page.locator("#conversation > .dialogue"));
         await page.locator('#conversation [data-read="finish"]').click();
         const farewell=page.locator('.ending-farewells');
         assert.equal(await farewell.locator('.farewell-bubble strong').textContent(),'타나카');
@@ -1093,6 +1106,7 @@ async function check(browserType){
             if(beat<lines.length-1)host.querySelector('[data-read="next"]').click();
           }
         },ending);
+        await readRemainingPages(page.locator("#conversation > .dialogue"));
         await page.locator('#conversation [data-read="finish"]').click();
         assert.equal(await page.locator('.growth-backdrop').getAttribute('src'),'assets/endings/'+ending+'.webp');
         assert.equal(await page.evaluate(()=>musicTracks[creditTracks[trackForView()]].file),'assets/audio/good-ending.mp3');
@@ -1118,6 +1132,7 @@ async function check(browserType){
       const owl=page.getByRole('img',{name:'올빼미',exact:true});
       assert.equal(await owl.getAttribute('src'),'assets/portraits/mey-owl.webp');
       await owl.evaluate(im=>im.decode());
+      await readRemainingPages(page.locator("#conversation > .dialogue"));
       await page.getByRole('button',{name:'다음 대사'}).press('Enter');
       assert.equal(await owl.count(),0);
       await page.getByRole('button',{name:'건너뛰기'}).click();
