@@ -380,7 +380,7 @@ function sceneSpeaker(speaker){
 }
 function sceneLine(speaker,text,next,attributes="",heading=""){
   return '<article class="dialogue" '+attributes+'>'+sceneSpeaker(speaker)+heading+
-    '<p>'+text+'</p>'+next+'</article>';
+    '<p>'+text+' </p>'+next+'</article>';
 }
 const novelExpressions={};
 const recruitNames={ciel:"시엘",ciel11:"시엘",ciel12:"시엘",seb:"세바스찬",finny:"피니안",mey:"메이린",owl:"올빼미",bard:"바르도",tanaka:"타나카",snake:"스네이크",soma:"소마",agni:"아그니"};

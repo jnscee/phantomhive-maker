@@ -571,6 +571,12 @@ html:lang(en) #calendar .card-bank .lesson:not(.visit-card) .planner-icon {
 }
 #scene:has(#conversation:not([hidden]) > article.dialogue:not(#impact-summary)) #date {visibility:hidden}
 
+@media (min-height:551px) and (orientation:landscape), (min-width:961px) and (min-height:551px) {
+  #scene #conversation:not([data-review=true]):has(> article.dialogue:not(#impact-summary)) {
+    > .standing-window.cast-left {left:23%}
+    > .standing-window.cast-right {left:77%}
+  }
+}
 @media (max-width:960px) and (orientation:portrait) {
   #scene {--reader-bar-height:52px;--reader-bar-gap:4px;--cast-reading-row:min(9.5rem,34%);--cast-reading-inset:16px}
   #scene #overture > .opening-top,
@@ -585,16 +591,15 @@ html:lang(en) #calendar .card-bank .lesson:not(.visit-card) .planner-icon {
     padding-inline:4%;padding-bottom:var(--reading-bottom);
   }
   #scene #conversation:not([hidden]):not([data-review=true]):has(> article.dialogue:not(#impact-summary)) {
-    --dialogue-unit:calc(var(--home-ciel-art-height) * .92 / var(--ciel-scale));
+    --dialogue-unit:max(calc(var(--home-ciel-art-height) * .92 / var(--ciel-scale)),min(var(--portrait-scene-height) * .63,var(--portrait-scene-width) * .97));
     --choice-space:76px;
     --art-top:calc(var(--reader-bar-height) + 2 * var(--reader-bar-gap));
     > .standing-window.cast {
       grid-area:1/1/2/2;
       --cutoff:0px;
-      --frame:min(100% - var(--art-top),var(--dialogue-unit) * var(--figure-scale) + var(--choice-space));
       --drop:clamp(0px,(1 - var(--figure-scale)) * var(--dialogue-unit),12%);
       bottom:var(--cutoff);
-      height:calc(min(var(--frame) - var(--drop),var(--dialogue-unit) * var(--figure-scale)) - var(--cutoff));
+      height:calc(min(100% - var(--art-top) - var(--drop),var(--dialogue-unit) * var(--figure-scale)) - var(--cutoff));
     }
     > .standing-window.cast > img {height:calc(var(--dialogue-unit) * var(--figure-scale))}
     &:has(> .answers:not([hidden])) > .standing-window.cast {--cutoff:var(--choice-space)}
@@ -607,9 +612,10 @@ html:lang(en) #calendar .card-bank .lesson:not(.visit-card) .planner-icon {
     > .answers > button:last-child:nth-child(odd) {grid-column:1/-1}
   }
   #scene[data-mode=chat] #conversation:not([hidden]):not([data-review=true]):has(> article.dialogue:not(#impact-summary)) {
-    --choice-space:min(154px,51%);
-    --art-top:8px;
-    > .answers > button {padding:3px 4px;min-height:clamp(36px,9cqw,44px)}
+    --choice-space:min(148px,46%);
+    --art-top:5px;
+    > .standing-window.cast {--drop:clamp(0px,(1 - var(--figure-scale)) * var(--dialogue-unit),5%)}
+    > .answers > button {padding:3px 4px;min-height:clamp(32px,9cqw,44px)}
   }
   #scene[data-story=true]:has(#conversation:not([hidden]) > :is(.dialogue,.review-sheet)) > #dialogue-visibility {
     inset:4px 4px auto auto;
