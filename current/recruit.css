@@ -568,6 +568,7 @@ html:lang(en) #calendar .card-bank .lesson:not(.visit-card) .planner-icon {
     animation:none;cursor:pointer;
   }
   > .answers {margin:0;align-self:end;max-width:100%}
+  &[data-more] > .answers {visibility:hidden}
   > .company-evidence-trigger {align-self:start}
 }
 #scene:has(#conversation:not([hidden]) > article.dialogue:not(#impact-summary)) #date {visibility:hidden}

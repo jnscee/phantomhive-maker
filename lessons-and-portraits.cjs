@@ -372,10 +372,23 @@ async function checkDeliveryDialogue(page){
     const box=await card.boundingBox();
     for(const key of ["x","y","width","height"])assert.ok(Math.abs(box[key]-frame[key])<=2,key+" changed on the next dialogue page");
   }
+  async function readRemainingPages(){
+    const text=card.locator(":scope > p");
+    const original=await text.textContent();
+    while(await card.getAttribute("data-more")!==null){
+      const before=await text.evaluate(p=>p.scrollLeft);
+      await card.locator(".line-next").click();
+      await checkFrame();
+      assert.equal(await text.textContent(),original);
+      assert.ok(await text.evaluate(p=>p.scrollLeft)>before,"Delivery text must move to the next page");
+    }
+  }
   for(let i=0;i<4;i++){
-    await card.locator(".line-next").click();
+    await readRemainingPages();
+    await card.locator('[data-action="term-next:'+i+'"]').click();
     await checkFrame();
   }
+  await readRemainingPages();
   const choices=page.locator("#conversation > .answers");
   const list=await choices.boundingBox();
   assert.ok(list.y+list.height<=frame.y);
@@ -383,6 +396,7 @@ async function checkDeliveryDialogue(page){
   await page.locator("#company-evidence").getByRole("button",{name:"닫기"}).click();
   await choices.locator('[data-action="choose:1"]').click();
   await checkFrame();
+  await readRemainingPages();
   await card.locator('[data-action="term-close"]').click();
 }
 
