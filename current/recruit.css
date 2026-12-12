@@ -2,14 +2,17 @@
 #scene:has(#conversation:not([hidden]) [data-book]) :is(#money,#date){visibility:hidden}
 #conversation .recruit-controls{pointer-events:auto;z-index:3}
 /* Keep playback actions above the faces when a standing portrait is present. */
-#scene #conversation > .recruit-controls {
-  inset:2px 0 auto;width:fit-content;max-width:100%;margin-inline:auto;box-sizing:border-box;
+#scene :is(#overture,#conversation) > .opening-top {
+  position:absolute;inset:2px 0 auto;grid-area:auto;
+  width:min(24rem,96%);max-width:100%;margin-inline:auto;box-sizing:border-box;
+  grid-template-columns:minmax(0,.8fr) repeat(2,minmax(0,1.2fr)) auto;
 }
 @media (max-height:540px) and (orientation:landscape) {
-  #scene #conversation > .recruit-controls {
-    left:0;gap:1px;padding:1px;
+  #scene :is(#overture,#conversation) > .opening-top {
+    width:max-content;grid-template-columns:repeat(4,auto);
+    gap:1px;padding:1px;
   }
-  #scene #conversation > .recruit-controls button {
+  #scene :is(#overture,#conversation) > .opening-top button {
     width:32px;min-height:28px;padding:0;font-size:0;
   }
 }
@@ -483,7 +486,7 @@ html:lang(en) #calendar .card-bank .lesson:not(.visit-card) .planner-icon {
 @media (max-width: 420px) and (orientation: portrait) {
   html:is(:lang(en), :lang(ja)) #scene :is(#conversation, #overture) .opening-top {
     inset-inline: 2%;
-    width: fit-content;
+    width: min(24rem,96%);
     max-width: 96%;
     margin-inline: auto;
     box-sizing: border-box;
@@ -585,7 +588,7 @@ html:lang(en) #calendar .card-bank .lesson:not(.visit-card) .planner-icon {
   #scene #overture > .opening-top,
   #scene #conversation > .recruit-controls {
     inset:var(--reader-bar-gap) 2% auto;box-sizing:border-box;
-    width:fit-content;max-width:96%;height:var(--reader-bar-height);margin-inline:auto;
+    width:min(24rem,96%);max-width:96%;height:var(--reader-bar-height);margin-inline:auto;
   }
   #scene #overture:not([data-signing=true]) #opening-cast {
     --cast-unit:calc((var(--portrait-scene-height) - var(--reader-bar-height) - 2 * var(--reader-bar-gap)) / var(--standing-frame-height,1));

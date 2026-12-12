@@ -937,25 +937,15 @@ function showEndingFarewells(host,id,record,start,onPage,onFinish){
   setPortraitAge(document.getElementById("scene"),record.age);
   host.hidden=false;
   host.dataset.review="false";
-  host.innerHTML='<section class="ending-farewells" aria-label="함께한 사람들" data-mourning="'+mourning+'">'+
+  host.innerHTML='<section class="ending-farewells" role="button" tabindex="0" aria-label="다음 대사" aria-describedby="farewell-line" data-mourning="'+mourning+'">'+
     '<img class="farewell-backdrop" src="assets/room-'+room+'.webp" alt="">'+
     '<div class="farewell-stage">'+
     (mourning?'':sceneStanding("시엘","right",cielArt(record.age)))+
-    '</div><div class="farewell-bubble" aria-live="polite" aria-atomic="true"></div>'+
-    '<div class="farewell-controls"><button type="button" data-farewell="prev">이전</button>'+
-    '<button type="button" data-farewell="auto"></button>'+
-    '<button type="button" data-farewell="skip">건너뛰기</button>'+
-    '<button type="button" data-farewell="next">다음</button></div></section>';
+    '</div><div class="farewell-bubble" id="farewell-line" aria-live="polite" aria-atomic="true"></div>'+
+    '</section>';
   const screen=host.querySelector(".ending-farewells"),stage=screen.querySelector(".farewell-stage");
   const bubble=screen.querySelector(".farewell-bubble");
-  const prev=screen.querySelector('[data-farewell="prev"]'),next=screen.querySelector('[data-farewell="next"]');
-  const auto=screen.querySelector('[data-farewell="auto"]');
-  let at=Math.min(start,record.cast.length-1),elapsed=0,lastTime=0,hold=0,finished=false;
-  let paused=document.documentElement.dataset.gameMotion==="reduced"||matchMedia("(prefers-reduced-motion: reduce)").matches;
-  function label(){
-    auto.textContent=paused?"자동 재생":"일시정지";
-    auto.setAttribute("aria-pressed",String(!paused));
-  }
+  let at=Math.min(start,record.cast.length-1);
   function draw(){
     const [person,tier]=record.cast[at];
     const name=farewellGuestNames[person]||servants[person].name;
@@ -968,46 +958,25 @@ function showEndingFarewells(host,id,record,start,onPage,onFinish){
     image.alt="";
     frameStandingCast(stage);
     bubble.innerHTML='<strong class="dialogue-speaker">'+name+'</strong><p>'+escapeHTML(line)+'</p>';
-    prev.disabled=at===0;
-    next.textContent=at===record.cast.length-1?"마치기":"다음";
-    hold=Math.min(6500,3300+line.length*47);
-    elapsed=0;
+    screen.setAttribute("aria-label",at===record.cast.length-1?"장면 마치기":"다음 대사");
   }
-  function finish(){
-    if(finished)return;
-    finished=true;
-    onFinish();
-  }
-  function step(direction){
-    const page=at+direction;
-    if(page>=record.cast.length){finish();return;}
-    if(page<0)return;
-    at=page;
-    onPage(at);
+  function advance(){
+    if(at===record.cast.length-1){onFinish();return;}
+    onPage(++at);
     draw();
   }
-  function frame(now){
-    if(finished||!screen.isConnected)return;
-    if(!paused&&!document.hidden&&lastTime){
-      elapsed+=Math.min(80,now-lastTime);
-      if(elapsed>=hold)step(1);
-    }
-    lastTime=now;
-    if(!finished)requestAnimationFrame(frame);
-  }
-  screen.querySelector('[data-farewell="skip"]').onclick=finish;
-  prev.onclick=()=>step(-1);
-  next.onclick=()=>step(1);
-  auto.onclick=()=>{paused=!paused;label();};
+  screen.addEventListener("click",advance);
   screen.addEventListener("keydown",event=>{
-    if(event.altKey||event.ctrlKey||event.metaKey||event.repeat||!["ArrowLeft","ArrowRight"].includes(event.key))return;
+    if(event.altKey||event.ctrlKey||event.metaKey||!["Enter"," ","ArrowRight","ArrowLeft"].includes(event.key))return;
     event.preventDefault();
     event.stopPropagation();
-    step(event.key==="ArrowLeft"?-1:1);
+    if(event.repeat)return;
+    if(event.key==="ArrowLeft"){
+      if(at>0){onPage(--at);draw();}
+    }else advance();
   });
   draw();
-  label();
-  requestAnimationFrame(frame);
+  screen.focus({preventScroll:true});
 }
 function creditsStaff(cast){
   return cast.filter(([id])=>servants[id]?.job||id==="agni");

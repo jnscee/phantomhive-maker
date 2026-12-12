@@ -1049,9 +1049,10 @@ async function check(browserType){
         await page.locator('#conversation [data-read="finish"]').click();
         const farewell=page.locator('.ending-farewells');
         assert.equal(await farewell.locator('.farewell-bubble strong').textContent(),'타나카');
-        await farewell.locator('[data-farewell="next"]').click();
+        assert.equal(await farewell.locator("button").count(),0);
+        await farewell.locator(".farewell-bubble p").click();
         assert.equal(await farewell.locator('.farewell-bubble strong').textContent(),'피니안');
-        await farewell.locator('[data-farewell="next"]').click();
+        await farewell.click({position:{x:12,y:12}});
         const farewellLine=await page.evaluate(id=>endingFarewells.mey[
           ["releaseTitle","releaseNoTitle"].includes(id)?"mourning":"parting"
         ][trustTier(state.people.mey.toward)],id);
@@ -1060,7 +1061,8 @@ async function check(browserType){
         await page.locator('[data-action="cover:continue"]').click();await page.locator('[data-action="resume"]').click();
         assert.equal(await farewell.locator('.farewell-bubble p').textContent(),farewellLine);
         await farewell.locator('.farewell-person').evaluate(im=>im.decode());
-        await farewell.locator('[data-farewell="skip"]').click();
+        const remaining=await page.evaluate(()=>endingFarewellRecord(state).cast.length-state.endingFarewell);
+        for(let i=0;i<remaining;i++)await farewell.press("Enter");
         const backdrop=page.locator('.growth-backdrop');
         const endingImage=id==='vowNoTitle'?'london-merchant':id;
         assert.equal(await page.evaluate(()=>musicTracks[creditTracks[trackForView()]].file),

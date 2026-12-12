@@ -282,7 +282,7 @@ function observePortraitStage(stage){
     const bar=opening && !opening.hidden && opening.dataset.signing!=="true" && opening.dataset.voiceOnly!=="true"
       ? opening.querySelector(".opening-top")
       : !conversation.hidden && conversation.querySelector(":scope > .recruit-controls");
-    const parent=stage.dataset.artOnly==="true"?stage:(bar||stage);
+    const parent=bar||stage;
     if(toggle.parentElement!==parent)parent.append(toggle);
   }
   // Each new conversation line may replace the entire playback toolbar.
@@ -405,14 +405,22 @@ const novelPlayback=new WeakMap();
 function playNovelCue(host,key,cue){
   const previous=novelPlayback.get(host);
   if(previous?.key===key&&previous.cue===cue)return;
-  previous?.animation?.cancel();
+  previous?.animations.forEach(animation=>animation.cancel());
   previous?.sound?.pause();
   if(!key){novelPlayback.delete(host);return;}
-  const playback={key,cue};
+  const playback={key,cue,animations:[]};
   novelPlayback.set(host,playback);
   const reduced=typeof motionReduced==="function"?motionReduced():matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if(cue?.fx&&Object.hasOwn(novelEffects,cue.fx)&&!reduced&&host.animate)
-    playback.animation=host.animate(novelEffects[cue.fx],{duration:cue.fx==="shake"?320:500,easing:"ease-out"});
+  if(cue?.fx&&Object.hasOwn(novelEffects,cue.fx)&&!reduced&&host.animate){
+    // Move the scenery and cast together while the reading controls stay anchored.
+    const artwork=host.querySelectorAll(":scope > :is(.review-room,.cast,.recruit-tea,.ending-cg,.opening-still,#opening-cast)");
+    for(const layer of artwork){
+      playback.animations.push(layer.animate(novelEffects[cue.fx],{
+        duration:cue.fx==="shake"?320:500,easing:"ease-out",
+        composite:["shake","slide"].includes(cue.fx)?"add":"replace"
+      }));
+    }
+  }
   if(cue?.se&&typeof playNovelSound==="function")playback.sound=playNovelSound(cue.se);
 }
 function novelCast(cue,file=x=>x){
