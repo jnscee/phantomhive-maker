@@ -755,3 +755,17 @@ html:lang(en) #calendar .card-bank .lesson:not(.visit-card) .planner-icon {
     .goods-ticket:last-child:nth-child(odd) {grid-template-columns:24px minmax(0,1fr) auto}
   }
 }
+
+@media (orientation:landscape) and (max-height:550px) {
+  #scene:has(#conversation:not([hidden]) > .answers:not([hidden])) #date {visibility:hidden}
+  #scene[data-story=true]:has(#conversation:not([hidden]) > .answers:not([hidden])) > #dialogue-visibility {
+    inset:12px 6% auto auto;
+  }
+  #scene[data-story=true] #conversation:not([hidden]):has(> article.dialogue:not(#impact-summary)):has(> .standing-window.cast) > .answers:not([hidden]) {
+    width:min(92% - 52px,28rem);
+    margin-left:4%;
+    justify-self:start;
+    &:has(> button:nth-child(5)) {grid-template-columns:repeat(3,minmax(0,1fr))}
+    > button:last-child:nth-child(5) {grid-column:span 2}
+  }
+}
