@@ -1059,10 +1059,22 @@ async function check(browserType){
       for(const ending of ['ill','broke']){
         await page.locator('[data-action="ending-art:'+ending+'"]').click();
         await page.locator('.ending-cg').evaluate(im=>im.decode());
-        await page.evaluate(id=>{
+        await page.evaluate(async id=>{
           const host=document.querySelector('#conversation');
           const lines=endingScenes[id].lines;
           for(const [beat,[,,picture,cue]] of lines.entries()){
+            // Each line may span several pages. Verify every page before advancing the CG.
+            await new Promise(resolve=>requestAnimationFrame(resolve));
+            const card=host.querySelector('article.dialogue'),body=card.querySelector('p');
+            if(endingReplay.at!==beat)throw Error(id+' expected beat '+beat+', got '+endingReplay.at);
+            while(card.hasAttribute('data-more')){
+              const before=body.scrollLeft;
+              card.querySelector('.line-next').click();
+              if(body.scrollLeft<=before||endingReplay.at!==beat||!card.isConnected)
+                throw Error(id+' page did not advance within line '+(beat+1));
+              if(host.querySelector('.ending-cg').dataset.picture!==(cue?.cg||picture))
+                throw Error(id+' changed CG before line '+(beat+1)+' ended');
+            }
             if(host.querySelector('.ending-cg').dataset.picture!==(cue?.cg||picture))throw Error(id+' ending CG at line '+(beat+1));
             if(beat<lines.length-1)host.querySelector('[data-read="next"]').click();
           }
