@@ -94,8 +94,8 @@
       return;
     }
     if(!frame||!line?.isConnected||window.getSelection()?.toString())return;
-    const within=event.target.closest(".dialogue, .award-dialogue, .farewell-bubble, .shop-talk, #ciel-aside");
-    const advance=control?.matches(".answers button,.line-next,#opening-read,#ciel-greet,[data-farewell=next],[data-action^='fair-result-next']");
+    const within=event.target.closest(".dialogue, .award-dialogue, .shop-talk, #ciel-aside");
+    const advance=control?.matches(".answers button,.line-next,#opening-read,#ciel-greet,[data-action^='fair-result-next']");
     if(!(within?.contains(line)||advance||event.key==="ArrowRight"&&inOpening()))return;
     if(control&&!advance)return;
     reveal();
