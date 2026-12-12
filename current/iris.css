@@ -1517,7 +1517,7 @@ body.guiding #picker[open] { position:fixed; inset:0; margin:auto; z-index:30; a
 #scene[data-story=true]:has(.ending-farewells) #dialogue-visibility { display:none; }
 .ending-farewells {
   position:absolute; inset:0; isolation:isolate; overflow:hidden;
-  display:grid; grid-template-rows:minmax(0,1fr) auto auto;
+  display:grid; grid-template-rows:minmax(0,1fr) auto; cursor:pointer; touch-action:manipulation;
   background:#131923; color:#f4eadb; font-family:"Gowun Batang",serif;
 }
 .farewell-backdrop {
@@ -1545,21 +1545,12 @@ body.guiding #picker[open] { position:fixed; inset:0; margin:auto; z-index:30; a
 }
 .farewell-bubble strong { display:block; color:#624729; font-size:clamp(.95rem,2.3cqw,1.22rem); }
 .farewell-bubble p { margin:.35rem 0 0; font-size:clamp(1rem,2.45cqw,1.35rem); line-height:1.58; word-break:keep-all; overflow-wrap:anywhere; }
-.farewell-controls {
-  position:relative; grid-row:3; display:flex; flex-wrap:wrap; justify-content:center; gap:.4rem;
-  padding:.4rem .5rem max(.9rem,env(safe-area-inset-bottom));
-}
-.farewell-controls button {
-  min-height:44px; padding:.3rem .65rem; border:1px solid #8d8173; border-radius:.3rem;
-  background:#1d2535; color:inherit; font:inherit; font-size:.875rem;
-}
-.farewell-controls button:disabled { opacity:.5; }
-.farewell-controls button:focus-visible { outline:2px solid #efd19c; outline-offset:2px; }
+.ending-farewells:focus-visible {outline:2px solid #efd19c;outline-offset:-3px}
 @keyframes farewell-entry { from { opacity:0; transform:translateX(-.75rem); } to { opacity:1; transform:none; } }
 @media(max-width:960px) and (orientation:portrait) {
   .farewell-bubble {
     position:relative; grid-row:2; inset:auto; justify-self:start; width:64%;
-    margin:0 0 0 3%; transform:none;
+    margin:0 0 max(1rem,env(safe-area-inset-bottom)) 3%; transform:none;
   }
   .farewell-bubble::before {
     top:-8px; left:30%; border:0; border-top:inherit; border-left:inherit;
