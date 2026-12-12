@@ -1047,7 +1047,8 @@ function normalizeSave(run){
   };
   if(copy.eventQueue)copy.eventQueue=copy.eventQueue.filter(id=>allowed(id)&&!(id==="visitPrince"&&copy.pending===id));
   // A recorded choice may still be showing its result when the player saves.
-  const showingRecruitResult=copy.choiceImpact?.next==="event"&&["cook","visitPrince"].includes(copy.pending)&&
+  const showingRecruitResult=copy.choiceImpact?.next==="event"&&
+    (Object.hasOwn(recruitScenes,copy.pending)||copy.pending==="snakeReturn")&&
     copy.events.at(-1)?.id===copy.pending&&copy.events.at(-1)?.month===copy.month;
   if(copy.phase==="event"&&copy.pending&&!showingRecruitResult&&!allowed(copy.pending)){
     delete copy.recruitPage;delete copy.termPage;delete copy.termOutcome;

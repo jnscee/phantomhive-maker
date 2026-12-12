@@ -581,7 +581,7 @@ html:lang(en) #calendar .card-bank .lesson:not(.visit-card) .planner-icon {
       > .standing-window.cast {
         --camera:min(var(--dialogue-unit),195%);
         grid-area:1/1/2/2;bottom:0;
-        height:min(calc(var(--dialogue-unit) * var(--figure-scale)),calc(100% - var(--camera) * (1 - var(--figure-scale))));
+        height:min(98%,calc(var(--dialogue-unit) * var(--figure-scale)),calc(100% - var(--camera) * (1 - var(--figure-scale))));
       }
       > .standing-window.cast > img {height:calc(var(--dialogue-unit) * var(--figure-scale))}
       > .answers:not([hidden]) {
@@ -598,7 +598,7 @@ html:lang(en) #calendar .card-bank .lesson:not(.visit-card) .planner-icon {
 
 /* Keep the choice row in the grid while its buttons are hidden and inert. */
 @media (max-width:960px) and (orientation:portrait) {
-  #scene[data-story=true]:is(:has(#conversation[data-review=true]),:has(#conversation > .cast > [data-portrait=seb]):has(#conversation > .cast > [data-portrait=ciel])) > #dialogue-visibility {
+  #scene[data-story=true]:is(:has(#conversation[data-review=true]),:has(#conversation > .standing-window.cast)) > #dialogue-visibility {
     inset:4px 4px auto auto;
   }
   #scene[data-art-only=true] #conversation:not([data-review=true]):has(> .standing-window.cast) > .answers:not([hidden]) {display:grid!important}

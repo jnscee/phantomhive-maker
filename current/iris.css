@@ -2289,3 +2289,17 @@ html:is(:lang(en),:lang(ja)) :is(.command-grid,.calendar-foot,.cover-actions,.ca
   width:1.65em;aspect-ratio:1;margin-inline-end:.4em;border-radius:50%;
 }
 .script-ciel-head img {position:absolute;inset:0 auto auto 0;height:100%;width:auto;max-width:none}
+
+/* Short landscape windows can leave less than 220px for the room map. */
+#scene[data-business=true] #panel {container:management / inline-size}
+@container management (max-width:660px) {
+  .property-grid:not(.london-board) {
+    display:flex;
+    flex-direction:column;
+    align-items:stretch;
+    gap:8px;
+  }
+  .property-grid:not(.london-board) > .property-grounds {display:contents}
+  .property-grid:not(.london-board) > .property-desk {order:1;min-width:0}
+  .property-grid:not(.london-board) > .property-grounds > :not(.property-map) {order:2}
+}
