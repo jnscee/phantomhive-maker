@@ -134,7 +134,7 @@ function turnDialoguePage(card,direction=1){
 function updateDialoguePage(card){
   const text=card.querySelector(":scope > p");
   if(!text?.clientWidth)return;
-  if(text.scrollWidth>text.clientWidth+1)card.setAttribute("data-paged","");
+  card.toggleAttribute("data-paged",text.scrollWidth>text.clientWidth+1);
   text.scrollLeft=Math.round(text.scrollLeft/text.clientWidth)*text.clientWidth;
   const more=Math.round(text.scrollLeft/text.clientWidth)+1<Math.round(text.scrollWidth/text.clientWidth);
   if(!more)text.scrollLeft=text.scrollWidth;
@@ -164,7 +164,10 @@ function updateDialoguePage(card){
       const text=card?.querySelector(":scope > p");
       if(!text)return;
       card.classList.add("reading-card");
+      // First measurement belongs to ResizeObserver, after the new scene has
+      // acquired its final grid size. A forced layout here can create a phantom page.
       resize.observe(text);
+      return;
     }
     if(card)updateDialoguePage(card);
   }

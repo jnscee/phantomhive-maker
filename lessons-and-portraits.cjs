@@ -357,6 +357,10 @@ async function checkMonthlyScreens(page){
 
 async function readRemainingPages(card,checkFrame){
   const text=card.locator(":scope > p");
+  await text.evaluate(async ()=>{
+    await document.fonts.ready;
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  });
   const original=await text.textContent();
   while(await card.getAttribute("data-more")!==null){
     const before=await text.evaluate(p=>p.scrollLeft);
@@ -1091,7 +1095,7 @@ async function check(browserType){
           const lines=endingScenes[id].lines;
           for(const [beat,[,,picture,cue]] of lines.entries()){
             // Each line may span several pages. Verify every page before advancing the CG.
-            await new Promise(resolve=>requestAnimationFrame(resolve));
+            await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
             const card=host.querySelector('article.dialogue'),body=card.querySelector('p');
             if(endingReplay.at!==beat)throw Error(id+' expected beat '+beat+', got '+endingReplay.at);
             while(card.hasAttribute('data-more')){
