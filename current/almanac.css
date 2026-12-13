@@ -394,7 +394,7 @@ html:is([data-fair-preview],[data-story-preview]) :is(#system-menu,#mobile-menu)
   padding-inline:0;
   padding-block-end:max(0px,calc(var(--reading-bottom) - 1px));
 }
-@media(max-width:960px) and (orientation:portrait),(max-width:700px) and (orientation:landscape) {
+@media(orientation:portrait),(max-width:700px) and (orientation:landscape) {
   #conversation .contest-screen:has(> :is(article.dialogue,.award-sheet)) {padding-inline:2%}
   #scene #conversation .contest-screen > :is(article.dialogue,.award-sheet) {width:100%}
 }

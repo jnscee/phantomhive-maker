@@ -61,11 +61,11 @@
 .investment-result .loss { color:#8b3c34; }
 .investment-result > small { display:block; color:#495c54; font-size:.71875rem; line-height:1.4; }
 /* The iris petals overlap the artwork at the corners of the stage. */
-@media(min-width:961px),(orientation:landscape){
+@media(orientation:landscape){
  .opening-mat {padding-inline:9%;padding-top:clamp(14px,2.6cqw,36px);padding-bottom:clamp(18px,3.2cqw,46px)}
  .opening-top {padding-inline:2%}
 }
-@media(max-width:960px) and (orientation:portrait){
+@media(orientation:portrait){
  .opening-top {padding-inline:7%}
  .opening-controls {padding-inline:3%}
  #overture[data-art="cell"] .opening-cg {object-position:70% 35%}
@@ -109,7 +109,7 @@
 #overture[data-voice-only=true] #opening-next {display:none}
 #overture[data-signing=true] #opening-prev {visibility:hidden}
 #overture[data-voice="thought"] #opening-speaker {font-style:italic}
-@media(max-width:960px) and (orientation:portrait),(max-width:540px){
+@media(orientation:portrait),(max-width:540px){
  #overture:not([data-voice-only=true]) .opening-mat {display:grid;grid-template-rows:minmax(0,1fr) auto;padding:26px 5% 16px}
 }
 

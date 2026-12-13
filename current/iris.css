@@ -113,11 +113,16 @@ body { background:radial-gradient(ellipse at 50% 42%,#263247,#0c1421 78%); }
   .stage-top { top:10%; }
 }
 
+/* Desktop dynamic viewport units can lag one resize behind the layout viewport. */
+@media (pointer:fine) {
+  html {height:100%; --play-height:100vh}
+  body {min-height:100%}
+}
 /* Portrait windows use the available page height for play and keep the system keys below it. */
-@media (max-width: 960px) and (orientation: portrait), (max-width: 540px) {
+@media (orientation:portrait), (max-width: 540px) {
   body { display:block; padding:0; }
   .shell { width:100%; min-height:0; }
-  .game-frame { display:grid; height:100svh; height:100dvh; grid-template-rows:minmax(0,1fr) auto; }
+  .game-frame { display:grid; height:100svh; height:var(--play-height,100dvh); grid-template-rows:minmax(0,1fr) auto; }
   .scene,.scene[data-sheet=true],.scene[data-calendar=true] {
     aspect-ratio:auto; width:100%; min-height:0; height:100%;
     --rail:2%; --inner:5%; --frame-pad:4%; --frame-y:clamp(35px,8vw,63px); --frame-x:clamp(31px,8vw,67px);
@@ -153,7 +158,7 @@ body { background:radial-gradient(ellipse at 50% 42%,#263247,#0c1421 78%); }
 #launch-help { position:fixed; inset:12% 5% auto; z-index:30; margin:auto; max-width:32rem; max-height:75vh; overflow:auto; padding:18px; background:#192a41; color:#eff5ff; border:2px solid #a9bedc; }
 #launch-help summary { cursor:pointer; padding-block:8px; }
 #launch-help[hidden],.system-rail #mobile-menu { display:none; }
-@media (max-width:960px), (pointer:coarse) {
+@media (max-width:960px), (pointer:coarse), (orientation:portrait) {
   .system-rail { position:relative; z-index:8; }
   .system-rail #mobile-menu:not([hidden]) { display:inline-flex; align-items:center; justify-content:center; min-height:44px; }
   .system-rail .imprint { display:none; }
@@ -196,15 +201,14 @@ body { background:radial-gradient(ellipse at 50% 42%,#263247,#0c1421 78%); }
 }
 :is(#conversation,.opening-mat) .dialogue h2::after, :is(#conversation,.opening-mat) .dialogue::after { content:none; }
 :is(#conversation,.opening-mat) .dialogue:has(.answers > button:only-child) { cursor:pointer; }
-@media (min-width:961px) and (pointer:fine) {
-  .shell { width:min(100%,calc((100svh - 64px) / .64),1480px); }
+@media (min-width:961px) and (pointer:fine) and (orientation:landscape) {
   .scene-mount .scene { aspect-ratio:16/9; height:auto; min-height:0; }
   :is(#conversation,.opening-mat) .dialogue { padding:20px 30px; }
   :is(#conversation,.opening-mat) .dialogue h2,.sheet-head h2,.calendar-head h2 { font-size:clamp(16px,1.22vw,19px); }
   :is(#conversation,.opening-mat) .dialogue p,.sheet-scroll,.stage-foot p { font-size:14px; line-height:1.55; }
   .system-rail button,.system-rail button:hover,:is(#conversation,.opening-mat) .answers button { font-size:13px; }
 }
-@media(max-width:960px) and (orientation:portrait),(max-width:540px) {
+@media(orientation:portrait),(max-width:540px) {
   .scene-mount { --rim-x:6.6%; --rim-y:7.5%; }
   .system-rail button { padding-inline:6px; }
 }
@@ -224,8 +228,7 @@ body { background:radial-gradient(ellipse at 50% 42%,#263247,#0c1421 78%); }
 }
 
 /* The original 1536 × 1024 plate surrounds a nearly 16:9 opening. */
-@media (min-width:961px), (orientation:landscape) {
-  .shell { width:min(100%,calc((100svh - 68px) * 1.5),1480px); }
+@media (orientation:landscape) {
   .game-frame { height:auto; display:block; }
   .scene-mount { aspect-ratio:3/2; padding:0; }
   .scene-mount > .iris-surround {
@@ -237,7 +240,7 @@ body { background:radial-gradient(ellipse at 50% 42%,#263247,#0c1421 78%); }
     aspect-ratio:auto; min-height:0; margin:0;
   }
 }
-@media (max-width:960px) and (orientation:portrait) {
+@media (orientation:portrait) {
   .scene-mount > .iris-surround { border-image-repeat:stretch round; }
 }
 :is(#conversation,.opening-mat) .dialogue {
@@ -262,7 +265,7 @@ body { background:radial-gradient(ellipse at 50% 42%,#263247,#0c1421 78%); }
   background-image:linear-gradient(125deg,#294767aa,#56739777 46%,#263c60bb),url('../assets/leather.png');
   background-size:cover,150px;
 }
-@media(min-width:961px),(orientation:landscape) {
+@media(orientation:landscape) {
   .scene-mount #scene { inset:11.8% 5%; border:0; }
 }
 #scene { --standing-glow:drop-shadow(0 0 5px #ecf6ff34) drop-shadow(0 0 14px #aed9ff24); }
@@ -299,7 +302,7 @@ body { background:radial-gradient(ellipse at 50% 42%,#263247,#0c1421 78%); }
 }
 #date .date-top > span {color:#fff1d1;text-shadow:0 1px 2px #0b192a;font-variant-numeric:tabular-nums}
 #money { scale:1.2; transform-origin:top right; }
-@media(max-width:960px) and (orientation:portrait),(max-width:540px) {
+@media(orientation:portrait),(max-width:540px) {
   .scene #conversation:not([data-review=true]) img.cast { width:49%; max-width:49%; }
   .scene #conversation:not([data-review=true]) .cast-left { justify-self:start; }
   .scene #conversation:not([data-review=true]) .cast-right { justify-self:end; }
@@ -347,8 +350,9 @@ body { background:radial-gradient(ellipse at 50% 42%,#263247,#0c1421 78%); }
 }
 
 /* Size the ornamental plate first. Scene artwork bleeds beneath it; controls sit inside it. */
-@media (min-width:961px),(orientation:landscape) {
-  .shell { width:min(100%,calc((100svh - 68px) * 16 / 9),1480px); }
+@media (orientation:landscape) {
+  .shell { width:min(100%,calc((100svh - 68px) * 16 / 9));
+    width:min(100%,calc((var(--play-height,100dvh) - max(68px,4.5vmin)) * 16 / 9)); }
   .scene-mount { aspect-ratio:16/9; }
   .scene-mount > .iris-surround {
     background:none; border:1px solid transparent;
@@ -475,7 +479,7 @@ body { background:radial-gradient(ellipse at 50% 42%,#263247,#0c1421 78%); }
 .sales-gauge { padding:8px 12px; color:#e2eef8; background:#243c53; border-radius:6px; font-size:13px; }
 .sales-gauge progress { display:block; margin-top:6px; width:100%; height:8px; accent-color:#85cbd0; }
 
-@media (max-width:960px) and (orientation:portrait), (max-width:540px) {
+@media (orientation:portrait), (max-width:540px) {
   .scene #conversation:not([data-review=true]) img.cast {
     width:44%; max-width:44%;
   }
@@ -555,7 +559,7 @@ body { background:radial-gradient(ellipse at 50% 42%,#263247,#0c1421 78%); }
   line-height:1.15;
   white-space:nowrap;
 }
-@media(max-width:960px) and (orientation:portrait) {
+@media(orientation:portrait) {
   #scene[data-mode=home] #nav {
     left:5%; right:auto; bottom:5%;
     width:min(90%,clamp(242px,58cqw,430px)); max-width:90%;
@@ -828,7 +832,7 @@ body { background:radial-gradient(ellipse at 50% 42%,#263247,#0c1421 78%); }
   margin:0; line-height:1.72; word-break:keep-all; overflow-wrap:anywhere;
 }
 :is(#conversation,.opening-mat) .dialogue h2 { margin:4px 0 9px; }
-@media(max-width:960px) and (orientation:portrait),(max-width:540px) {
+@media(orientation:portrait),(max-width:540px) {
   #scene {--reading-bottom:16px; --reading-width:min(100%,35rem); --reading-min-height:min(9.5rem,32svh)}
   #scene :is(#conversation,.opening-mat):not([data-review=true]) > .dialogue,
   #scene #conversation .contest-screen > article.dialogue {
@@ -877,7 +881,7 @@ body { background:radial-gradient(ellipse at 50% 42%,#263247,#0c1421 78%); }
   background:#6587a780; border-color:#d5e7fa;
 }
 @media(pointer:coarse) { :is(#conversation,.opening-mat) > .answers button { min-height:44px; } }
-@media(max-width:960px) and (orientation:portrait) {
+@media(orientation:portrait) {
   #scene :is(#conversation,.opening-mat):not([data-review=true]):has(> .answers:not([hidden])) > .dialogue { max-height:38svh; min-height:min(9.25rem,28svh); }
   :is(#conversation,.opening-mat) > .answers { align-self:center; }
 }
@@ -1142,14 +1146,14 @@ body.guiding #picker[open] { position:fixed; inset:0; margin:auto; z-index:30; a
   .month-report .report-columns {grid-template-columns:minmax(0,1fr)}
 }
 
-@media (min-width:541px) and (orientation:landscape), (min-width:961px) {
+@media (min-width:541px) and (orientation:landscape) {
   #scene #conversation > img.cast {
     width:30%;max-width:30%;height:86%;bottom:3%;object-position:center bottom;
   }
   #scene #conversation > .cast-left {left:18%;right:auto}
   #scene #conversation > .cast-right {right:18%;left:auto}
 }
-@media (max-width:960px) and (orientation:portrait), (max-width:540px) {
+@media (orientation:portrait), (max-width:540px) {
   #scene #conversation > img.cast {object-position:center bottom;margin-inline:7%}
   #scene:has(#conversation:not([hidden]) > .cast) #date {visibility:hidden}
 }
@@ -1337,14 +1341,14 @@ body.guiding #picker[open] { position:fixed; inset:0; margin:auto; z-index:30; a
 }
 #scene #conversation > img.cast[alt="시엘"] {height:var(--portrait-height)}
 #scene .lau-standing {max-height:100%}
-@media (min-width:541px) and (orientation:landscape), (min-width:961px) {
+@media (min-width:541px) and (orientation:landscape) {
   #scene #conversation:not([data-review=true]) > img.cast {
     width:auto;max-width:44%;translate:-50% 0;right:auto;bottom:1%;
   }
   #scene #conversation > img.cast-left {left:33%}
   #scene #conversation > img.cast-right {left:67%}
 }
-@media (max-width:960px) and (orientation:portrait), (max-width:540px) {
+@media (orientation:portrait), (max-width:540px) {
   #scene {--base-portrait-height:min(calc(var(--portrait-scene-height) * .74),calc(var(--portrait-scene-width) * .59))}
   #scene #conversation:not([data-review=true]) > img.cast {margin-inline:2%;width:47%;max-width:47%}
 }
@@ -1369,7 +1373,7 @@ body.guiding #picker[open] { position:fixed; inset:0; margin:auto; z-index:30; a
 }
 
 /* A shared grid edge keeps the portrait seated on the command panel at every age. */
-@media (max-width:960px) and (orientation:portrait) {
+@media (orientation:portrait) {
   #scene {
     --home-inset:clamp(4px,calc(var(--portrait-scene-width) * .015),12px);
     --home-menu-target:clamp(44px,6.1svh,56px);
@@ -1423,7 +1427,7 @@ body.guiding #picker[open] { position:fixed; inset:0; margin:auto; z-index:30; a
     padding:6px 9px;
   }
 }
-@media (max-width:960px) and (orientation:portrait), (max-width:960px) and (pointer:coarse) {
+@media (orientation:portrait), (max-width:960px), (max-height:550px) {
   #system-menu {
     display:grid;
     grid-template-columns:repeat(6,minmax(0,1fr));
@@ -1431,6 +1435,7 @@ body.guiding #picker[open] { position:fixed; inset:0; margin:auto; z-index:30; a
     padding:4px max(6px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));
   }
   #system-menu .imprint,#system-menu kbd {display:none}
+  #system-menu .imprint {grid-column:1/-1}
   #system-menu > button,#system-menu > button:hover {
     min-width:0;
     min-height:44px;
@@ -1475,7 +1480,7 @@ body.guiding #picker[open] { position:fixed; inset:0; margin:auto; z-index:30; a
 .london-month { padding:7px 0; border-top:1px solid #94a9be52; overflow-wrap:anywhere; }
 .london-month h4 { margin:0 0 4px; font-size:14px; color:#ead4a8; }
 .london-month p { margin:3px 0; font-size:13px; color:#c8d5e0; }
-@media (max-width:960px) and (orientation:portrait), (max-width:540px) {
+@media (orientation:portrait), (max-width:540px) {
   .london-board .property-grounds { overflow:visible; }
   .london-board .work-figures { order:1; }
   .london-board .london-desk { order:2; }
@@ -1547,7 +1552,7 @@ body.guiding #picker[open] { position:fixed; inset:0; margin:auto; z-index:30; a
 .farewell-bubble p { margin:.35rem 0 0; font-size:clamp(1rem,2.45cqw,1.35rem); line-height:1.58; word-break:keep-all; overflow-wrap:anywhere; }
 .ending-farewells:focus-visible {outline:2px solid #efd19c;outline-offset:-3px}
 @keyframes farewell-entry { from { opacity:0; transform:translateX(-.75rem); } to { opacity:1; transform:none; } }
-@media(max-width:960px) and (orientation:portrait) {
+@media(orientation:portrait) {
   .farewell-bubble {
     position:relative; grid-row:2; inset:auto; justify-self:start; width:64%;
     margin:0 0 max(1rem,env(safe-area-inset-bottom)) 3%; transform:none;
@@ -1927,7 +1932,7 @@ html[data-game-motion=reduced] :is(.company-worker img,.duty-walker,.duty-walker
   #calendar .calendar-run { width:100%; }
   #calendar .fair-notice > summary { grid-template-columns:minmax(0,1fr); }
 }
-@media(max-width:960px) and (orientation:portrait),(max-width:700px) and (orientation:landscape) {
+@media(orientation:portrait),(max-width:700px) and (orientation:landscape) {
   #scene #overture:not([data-voice-only=true]) .opening-mat,
   #scene #conversation:not([data-review=true]):has(> .dialogue) { padding-inline:2%; }
   #scene #overture:not([data-voice-only=true]) .opening-mat > #opening-dialogue,
@@ -2293,4 +2298,71 @@ html:is(:lang(en),:lang(ja)) :is(.command-grid,.calendar-foot,.cover-actions,.ca
   .property-grid:not(.london-board) > .property-grounds {display:contents}
   .property-grid:not(.london-board) > .property-desk {order:1;min-width:0}
   .property-grid:not(.london-board) > .property-grounds > :not(.property-map) {order:2}
+}
+
+/* A failed first save is visible even with the notebook closed. */
+#save-notice {
+  position:fixed; z-index:10000; inset:max(env(safe-area-inset-top),8px) auto auto 50%;
+  translate:-50% 0; width:max-content; max-width:min(34rem,96vw);
+  display:flex; align-items:center; gap:10px; padding:6px 8px 6px 14px;
+  border:1px solid #e3c58c; border-radius:7px; background:#202b3e; color:#fff5db;
+  font-size:15px; line-height:1.45; box-shadow:0 3px 18px #0008;
+}
+#save-notice button { flex:none; min-width:38px; min-height:38px; padding:0; font-size:22px; color:inherit; }
+
+/* Allow translated labels to wrap inside the plate rather than behind the next key. */
+#scene[data-mode=home] #nav .command-grid button {
+  white-space:normal; overflow-wrap:anywhere; text-wrap:balance; line-height:1.16;
+}
+#system-menu button { white-space:normal; overflow-wrap:anywhere; line-height:1.13; }
+@media (orientation:landscape) and (max-height:550px) {
+  #system-menu {gap:2px}
+  #system-menu > button,#system-menu > button:hover {min-height:36px; font-size:clamp(11px,2cqw,13px); padding:2px}
+  #system-menu button i {display:none}
+  #scene[data-mode=home] #nav .command-grid button {padding:2px 4px; font-size:clamp(12px,2.2cqw,15px)}
+}
+@media (orientation:landscape) and (min-width:961px) and (max-height:550px) and (pointer:fine) {
+  #system-menu {grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+@media (orientation:landscape) and (max-height:420px) {
+  #scene[data-mode=home] #nav {bottom:4%; --menu-target:clamp(30px,10svh,40px)}
+  #scene[data-mode=home] :is(#date,#money) {top:4%;scale:.8}
+  #scene[data-mode=home] #date {transform-origin:top left}
+  #scene[data-mode=home] #money {transform-origin:top right}
+}
+@media (min-width:1500px) and (min-height:940px), (min-width:961px) and (orientation:portrait) {
+  html {font-size:clamp(100%,1.65vmin,200%)}
+  body,.sheet-scroll,#system-menu > button,#system-menu > button:hover {font-size:1rem}
+  #scene[data-mode=home] #nav .command-grid button {font-size:clamp(18px,1.75cqw,1.6rem)}
+  #scene[data-mode=home] #nav {width:min(30cqw,28rem); --menu-target:min(5.8cqw,5rem)}
+  #scene :is(.dialogue,.farewell-bubble) > p {font-size:1rem}
+}
+@media (min-width:961px) and (orientation:portrait) {
+  #scene[data-mode=home] #nav {width:auto; --menu-target:var(--home-menu-target)}
+  #scene {--home-menu-target:clamp(56px,5.4svh,104px)}
+  #scene[data-mode=home] #nav .command-grid button {width:100%;max-width:none;font-size:clamp(20px,2.4vw,36px)}
+  #system-menu > button {min-height:3rem}
+}
+.reading-sizes {display:flex; flex-wrap:wrap; gap:5px}
+:root[data-text-size="115"] {--dialogue-scale:1.15}
+:root[data-text-size="130"] {--dialogue-scale:1.3}
+html:is([data-text-size="115"],[data-text-size="130"]) #scene :is(.dialogue,.farewell-bubble,#opening-dialogue,.shop-talk,.award-dialogue-line) > p {
+  font-size:calc(1rem * var(--dialogue-scale))!important;
+  overflow-wrap:anywhere;
+}
+
+/* Keep the standard art and timing by default. Economy mode avoids large
+   backdrop sampling surfaces and the glow on transparent portraits. */
+html[data-playback-paused] .game-frame * {animation-play-state:paused!important}
+html[data-economy] .game-frame {
+  --hud-glass-blur:none;
+  &, & *, & *::before, & *::after {
+    -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+    box-shadow:none!important;transition:none!important;
+  }
+  #scene {--standing-glow:none; --hud-glass-blur:none}
+  :is(.performer img,.home-standing,.cast,.cast img,.lau-standing,.review-butler,.stage-room,.review-room,.property-map img) {
+    filter:none!important;
+  }
+  :is(.performer,.motion-object,.company-worker img,.duty-walker,.duty-walker img,.delivery-cart,.line-next) {animation:none!important}
 }

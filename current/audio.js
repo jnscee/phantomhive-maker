@@ -177,7 +177,7 @@ const musicPlayer=(()=>{
   const tracks=new Map();
   let selected="manor",unlocked=false,active=null,fadeId=0,lastLevel=-1,failed=null;
   let backgroundTrack="manor";
-  function canPlay(){return unlocked&&mixer.bgm&&mixer.bgmVolume>0;}
+  function canPlay(){return !playbackPaused&&unlocked&&mixer.bgm&&mixer.bgmVolume>0;}
   function fadeTo(key){
     const level=mixer.bgmVolume/100;
     if(active===key&&lastLevel===level)return;
@@ -246,13 +246,18 @@ const musicPlayer=(()=>{
     suspend:stop
   };
 })();
-document.addEventListener("visibilitychange",()=>{if(!document.hidden)musicPlayer.sync();});
+playbackListeners.add(paused=>{
+  if(paused){
+    musicPlayer.suspend();
+    for(const voice of clickVoices)voice.pause();
+  }else musicPlayer.sync(undefined,true);
+});
 // Reuse a small voice pool so a fresh click starts immediately during a quick series.
 const clickFile="assets/audio/click.mp3";
 const clickVoices=[];
 let nextVoice=0;
 function playSound(){
-  if(tourSession)return;
+  if(tourSession||playbackPaused)return;
   if(!mixer.sfx||!mixer.sfxVolume||typeof Audio==="undefined")return;
   let player=clickVoices.find(voice=>voice.paused||voice.ended);
   if(!player&&clickVoices.length<4){
@@ -287,7 +292,7 @@ function updateRailMusic(){
 }
 updateRailMusic();
 function playNovelSound(path){
-  if(!mixer.sfx||!mixer.sfxVolume)return;
+  if(playbackPaused||!mixer.sfx||!mixer.sfxVolume)return;
   const sound=new Audio(path);
   sound.volume=mixer.sfxVolume/100;
   sound.play().catch(()=>{});

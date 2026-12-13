@@ -183,7 +183,7 @@ function drawOpening(focus=false){
   $("opening-auto").hidden=signing;
   $("opening-auto").setAttribute("aria-pressed",String(openingAuto));
   $("opening-auto").textContent=openingAuto?"자동 멈춤":"자동 재생";
-  if(openingAuto&&!signing&&!document.hidden&&!$("picker").open)
+  if(openingAuto&&!signing&&!playbackPaused&&!$("picker").open)
     openingTimer=setTimeout(()=>stepOpening(1),openingHold(entry)+(cue?.wait??0)+(surface.dataset.establish==="true"?900:0));
   if(focus)(voiceOnly?reader:signing?$("opening-slots").querySelector("button"):$("opening-next")).focus({preventScroll:true});
 }
@@ -232,8 +232,8 @@ function openingAction(action,id,confirmed,rect){
   }
   return false;
 }
-document.addEventListener("visibilitychange",()=>{
+playbackListeners.add(paused=>{
   if(!inOpening())return;
-  if(document.hidden)clearOpeningTimer();
+  if(paused)clearOpeningTimer();
   else if(openingAuto||$("overture").dataset.pause)drawOpening();
 });

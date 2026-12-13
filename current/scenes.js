@@ -3,7 +3,12 @@ let playbackTimer=0, playbackElapsed=0, speed=1, lessonPage=0;
 let lessonPlacementSession=null;
 
 const motionObjects={page:"▱",glint:"★",coin:"£",lens:"◎",dust:"·",letter:"▱",steam:"～",leaf:"♣",speech:"…",notes:"♫",beat:"♪",contract:"▤",toy:"◇",delivery:"▦",stamp:"◆",sun:"☆"};
-function stopPlayback(){clearInterval(playbackTimer);playbackTimer=0;}
+let resumeLesson=null;
+function stopPlayback(){clearInterval(playbackTimer);playbackTimer=0;resumeLesson=null;}
+playbackListeners.add(paused=>{
+  if(paused){clearInterval(playbackTimer);playbackTimer=0;}
+  else resumeLesson?.();
+});
 function snapStats(run){return {...run.stats,건강:run.hp,스트레스:run.stress,의욕:run.motivation};}
 function dayPlate(turn,day){
   const d=calendarDate(turn,day),m=d.getUTCMonth(),month=["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"][m];
@@ -56,27 +61,37 @@ function startPlayback(resumeAt=0){
   const frameMs=custom?((seq.activity||state.plan[index])==="exercise"?260:(seq.activity||state.plan[index])==="recovery"?950:460):
     poses[0]==="trot1"?180:poses.includes("step1")?280:poses[0]==="bowOut"?390:800;
   const sprite=actor.querySelector("img"), fields=[...$("playback").querySelectorAll("[data-stat]")];
-  for(const pose of new Set(poses)){const image=new Image();image.src=actors[pose];}
+  if(motionMode!=="reduced")for(const pose of new Set(poses)){const image=new Image();image.src=actors[pose];}
   playbackElapsed=resumeAt;
-  let then=performance.now();
+  let then=performance.now(),shownDay=-1;
   function paint(){
     if(state.phase!=="scene"||tab!=="plan"||state.sequence!==seq||!actor.isConnected){stopPlayback();return;}
     const now=performance.now();
-    if(!document.hidden&&(!lessonPlacementSession||lessonPlacementSession.playing))playbackElapsed+=Math.min(now-then,180)*speed;
+    if(playbackPaused)return;
+    if(!lessonPlacementSession||lessonPlacementSession.playing)playbackElapsed+=Math.min(now-then,240)*speed;
     const elapsed=playbackElapsed;
     then=now;
     const pct=Math.min(1,elapsed/6200);
-    $("date").innerHTML=dayPlate(turn,firstDay+Math.floor((lastDay-firstDay)*Math.min(1,pct*1.16)));
-    const poseInterval=motionReduced()?Math.max(800,frameMs):frameMs;
+    const day=firstDay+Math.floor((lastDay-firstDay)*Math.min(1,pct*1.16));
+    if(day!==shownDay){$("date").innerHTML=dayPlate(turn,day);shownDay=day;}
+    const poseInterval=motionReduced()?Math.max(800,frameMs):economyGraphics?Math.max(360,frameMs):frameMs;
     const frame=motionMode==="reduced"?poses[0]:poses[Math.floor(elapsed/poseInterval)%poses.length];
     if(sprite.dataset.pose!==frame){const src=actors[frame];if(sprite.getAttribute("src")!==src)sprite.src=src;sprite.dataset.pose=frame;}
     for(const field of fields){
       const key=field.dataset.stat,v=Math.round(seq.before[key]+(seq.after[key]-seq.before[key])*Math.min(1,pct*1.35));
+      if(field.dataset.painted===String(v))continue;
+      field.dataset.painted=String(v);
       field.textContent=v;field.nextElementSibling.firstElementChild.style.width=Math.min(100,v/statMax(key)*100)+"%";
     }
     if(pct>=1){if(previewLesson||lessonPlacementSession)playbackElapsed=0;else finishScene();}
   }
-  playbackTimer=setInterval(paint,85);paint();
+  resumeLesson=()=>{
+    if(playbackPaused||playbackTimer)return;
+    then=performance.now();
+    playbackTimer=setInterval(paint,economyGraphics?150:85);
+    paint();
+  };
+  resumeLesson();
 }
 
 // The embedded editor uses the actual schedule stage and playback, with isolated preview state.
