@@ -5,10 +5,10 @@ let lessonPlacementSession=null;
 const motionObjects={page:"▱",glint:"★",coin:"£",lens:"◎",dust:"·",letter:"▱",steam:"～",leaf:"♣",speech:"…",notes:"♫",beat:"♪",contract:"▤",toy:"◇",delivery:"▦",stamp:"◆",sun:"☆"};
 let resumeLesson=null;
 function stopPlayback(){clearInterval(playbackTimer);playbackTimer=0;resumeLesson=null;}
-playbackListeners.add(paused=>{
+function syncLessonPlayback(paused){
   if(paused){clearInterval(playbackTimer);playbackTimer=0;}
   else resumeLesson?.();
-});
+}
 function snapStats(run){return {...run.stats,건강:run.hp,스트레스:run.stress,의욕:run.motivation};}
 function dayPlate(turn,day){
   const d=calendarDate(turn,day),m=d.getUTCMonth(),month=["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"][m];
@@ -51,6 +51,8 @@ function fitLessonRoom(image){
 }
 function startPlayback(resumeAt=0){
   stopPlayback();
+  // The placement editor loads this file without the game lifecycle.
+  playbackListeners.add(syncLessonPlayback);
   const seq=state.sequence, index=seq.index, turn=state.month;
   const firstDay=index*10+1,lastDay=index===2?new Date(Date.UTC(1886,turn,0)).getUTCDate():firstDay+9;
   const actor=$("playback").querySelector(".performer"),poses=actor.dataset.frames.split(" ");
