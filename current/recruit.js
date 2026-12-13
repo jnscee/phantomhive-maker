@@ -456,8 +456,31 @@ function recruitMarkup(id,at,file=x=>x,readOnly=false,auto=false,answers="",hasT
   return backdrop+actors+props+sceneLine(speaker,hasTanaka&&typeof withTanaka==="string"?withTanaka:text,arrow,
     'data-book="'+id+'" data-leaf="'+at+'" aria-live="polite" aria-atomic="true"')+answers+controls;
 }
-let recruitTimer=0,recruitAuto=false;
-function stopRecruitAuto(){clearTimeout(recruitTimer);recruitTimer=0;recruitAuto=false;}
+// Both the game and the standalone reader use the same pause signal.
+// Visibility, BFCache and freeze events may overlap and fire in either order.
+const playbackListeners=new Set();
+let pageAway=false,pageFrozen=false,playbackPaused=document.hidden;
+function refreshPlayback(){
+  const paused=pageAway||pageFrozen||document.hidden;
+  if(paused===playbackPaused)return;
+  playbackPaused=paused;
+  document.documentElement.toggleAttribute("data-playback-paused",paused);
+  for(const listener of playbackListeners)listener(paused);
+}
+document.addEventListener("visibilitychange",refreshPlayback);
+document.addEventListener("freeze",()=>{pageFrozen=true;refreshPlayback();});
+document.addEventListener("resume",()=>{pageFrozen=false;refreshPlayback();});
+window.addEventListener("pagehide",()=>{pageAway=true;refreshPlayback();});
+window.addEventListener("pageshow",()=>{pageAway=false;pageFrozen=false;refreshPlayback();});
+
+let recruitTimer=0,recruitAuto=false,rearmReader=null;
+playbackListeners.add(paused=>{
+  if(paused){
+    clearTimeout(recruitTimer);recruitTimer=0;
+    for(const id of ["overture","conversation"])novelPlayback.get(document.getElementById(id))?.sound?.pause();
+  }else if(recruitAuto)rearmReader?.();
+});
+function stopRecruitAuto(){clearTimeout(recruitTimer);recruitTimer=0;recruitAuto=false;rearmReader=null;}
 function drawRecruitReader(host,id,at,file,readOnly,onPage,onFinish,answers="",hasTanaka=false){
   const order=recruitReadingOrder(id,hasTanaka);
   at=order.find(page=>page>=at)??order.at(-1);
@@ -481,9 +504,14 @@ function bindSceneReader(host,at,end,text,onPage,onFinish,wait=0){
   function step(to){if(line.isConnected)onPage(to);}
   function arm(){
     if(!recruitAuto||at===end)return;
+    if(!line.isConnected){stopRecruitAuto();return;}
+    rearmReader=arm;
+    clearTimeout(recruitTimer);
+    if(playbackPaused)return;
     const delay=readingDelay(text,Math.min(6200,1700+text.length*90))+wait;
     recruitTimer=setTimeout(()=>{
-      if(!line.isConnected||document.hidden)stopRecruitAuto();
+      if(playbackPaused)return;
+      if(!line.isConnected)stopRecruitAuto();
       else if(typeof turnDialoguePage==="function"&&turnDialoguePage(line))arm();
       else step(at+1);
     },delay);

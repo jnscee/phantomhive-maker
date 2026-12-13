@@ -68,7 +68,7 @@
   height:var(--window-height);scale:none;
 }
 #scene #conversation .standing-window.review-butler {bottom:0}
-@media (max-width:960px) and (orientation:portrait), (max-width:540px) {
+@media (orientation:portrait), (max-width:540px) {
   #scene #conversation:not([data-review=true]) > .standing-window.cast,
   #scene #conversation .farewell-stage > .standing-window.cast,
   #scene #opening-cast > .standing-window.cast {width:82%}
@@ -77,14 +77,14 @@
   #scene #conversation > .standing-window.cast-right,
   #scene #opening-cast > .standing-window.cast-right {left:76%}
 }
-@media (max-width:960px) and (orientation:portrait) {
+@media (orientation:portrait) {
   #scene #conversation[data-sebastian-frame] > .standing-window.cast-right:has(> [data-portrait=ciel]),
   #scene[data-cast-age="12"] #conversation > .standing-window.cast-right:has(> [data-portrait=ciel]) {left:72%}
   /* Elizabeth's three-quarter pose leans toward Ciel at this age. */
   #scene[data-cast-age="11"] #conversation:has(> .cast-left [data-portrait=elizabeth]) > .cast-left {left:17%}
   #scene[data-cast-age="11"] #conversation:has(> .cast-left [data-portrait=elizabeth]) > .cast-right {left:81%}
 }
-@media (orientation:landscape), (min-width:961px) {
+@media (orientation:landscape) {
   #scene #overture[data-ring-shadows=true] .opening-mat > #opening-dialogue {
     position:absolute;grid-area:auto;inset:auto 8% clamp(6px,1.5cqw,16px) 0;
     width:min(50%,38rem);height:auto;min-height:0;max-height:50%;margin-inline:auto;
@@ -161,7 +161,7 @@ html[data-game-motion=reduced] :is(#ciel-greet > .greeting-hop,.performer,.motio
 .ending-album {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr));gap:8px}
 .ending-thumb {display:grid;gap:5px;max-width:24rem;text-align:left;padding:5px;color:inherit;background:transparent;font:inherit;cursor:pointer}
 .ending-thumb img {width:100%;aspect-ratio:16/9;object-fit:cover}
-@media(max-width:540px),(max-width:960px) and (orientation:portrait){
+@media(max-width:540px),(orientation:portrait){
   #scene #conversation .ending-cg {object-fit:contain;object-position:center 30%}
   #scene[data-art-only=true] #conversation .ending-cg {object-position:center}
 }
@@ -223,7 +223,7 @@ html[data-game-motion=gentle] #ciel-greet > .greeting-hop {
   #scene[data-mode=market] .shop-talk :is(h3,p,small) {margin:1px 0;line-height:1.15}
 }
 
-@media(max-width:960px) and (orientation:portrait),(max-width:700px) and (orientation:landscape) {
+@media(orientation:portrait),(max-width:700px) and (orientation:landscape) {
   #scene[data-story=true] {
     --portrait-height:min(calc(var(--portrait-scene-height) * .74),calc(var(--portrait-scene-width) * .77));
     --line-height-mobile:min(10rem,26dvh);
@@ -268,7 +268,7 @@ html[data-game-motion=gentle] #ciel-greet > .greeting-hop {
 }
 
 /* Let choice lists and outcome cards share the stage with the standing art. */
-@media (max-width:960px) and (orientation:portrait), (max-height:540px) and (orientation:landscape) {
+@media (orientation:portrait), (max-height:540px) and (orientation:landscape) {
   #scene #conversation:not([hidden]):not([data-review=true]):has(> .answers:not([hidden])) {
     display:grid; grid-template:minmax(0,1fr) auto / minmax(0,1fr);
     gap:6px; padding:8px 3% 10px; box-sizing:border-box;
@@ -463,7 +463,7 @@ html[data-game-motion=gentle] #ciel-greet > .greeting-hop {
   .lau-counter .shop-purse {white-space:nowrap}
   .lau-counter .shop-details,.lau-counter .shop-purchase {width:100%}
 }
-/* English labels wrap at spaces and share the full card width. */
+/* Allow long words to break when even a full card is narrower than the label. */
 html:lang(en) #scene .lau-counter .goods-shelf {
   grid-template-columns:repeat(auto-fit,minmax(min(100%,7.5rem),1fr));
 }
@@ -474,7 +474,8 @@ html:lang(en) #scene .lau-counter .goods-ticket {
 html:lang(en) #scene .lau-counter .goods-ticket b,
 html:lang(en) #calendar .card-bank .lesson b {
   word-break:normal;
-  overflow-wrap:normal;
+  hyphens:auto;
+  overflow-wrap:anywhere;
 }
 html:lang(en) #calendar .card-bank .lesson:not(.visit-card) b {
   grid-area:1/1/2/-1;
@@ -577,13 +578,13 @@ html:lang(en) #calendar .card-bank .lesson:not(.visit-card) .planner-icon {
 }
 #scene:has(#conversation:not([hidden]) > article.dialogue:not(#impact-summary)) #date {visibility:hidden}
 
-@media (min-height:551px) and (orientation:landscape), (min-width:961px) and (min-height:551px) {
+@media (min-height:551px) and (orientation:landscape) {
   #scene #conversation:not([data-review=true]):has(> article.dialogue:not(#impact-summary)) {
     > .standing-window.cast-left {left:23%}
     > .standing-window.cast-right {left:77%}
   }
 }
-@media (max-width:960px) and (orientation:portrait) {
+@media (orientation:portrait) {
   #scene {--reader-bar-height:52px;--reader-bar-gap:4px;--cast-reading-row:min(9.5rem,34%);--cast-reading-inset:16px}
   #scene #overture > .opening-top,
   #scene #conversation > .recruit-controls {
@@ -629,7 +630,7 @@ html:lang(en) #calendar .card-bank .lesson:not(.visit-card) .planner-icon {
 }
 
 .review-sheet {display:contents}
-@media (max-width:960px) and (orientation:portrait) {
+@media (orientation:portrait) {
   #scene:has(#conversation[data-review=true]:not([hidden])) > #date {inset:4px auto auto 4px}
   #scene #conversation[data-review=true]:not([hidden]) {
     display:grid;grid-template:minmax(0,1fr) auto 12px / minmax(0,1fr);

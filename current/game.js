@@ -54,11 +54,117 @@ const requestedEnding=previewQuery.get("ending-preview");
 const previewEnding=Object.hasOwn(endingScenes,requestedEnding)?requestedEnding:null;
 const storyDemo=Boolean(previewEnding||previewIncident||previewCompanyCase)||Object.hasOwn(middleObservations,previewStory);
 const storageKey="earl-phantomhive-maker-v1";
-let saves, storageOk=true;
-try{ saves=previewLesson||previewFair||storyDemo?{}:JSON.parse(localStorage.getItem(storageKey)||"{}"); }catch{ storageOk=false; }
-if(!saves || typeof saves!=="object")saves={};
-let state=saves.auto?.v===1?saves.auto:initial();
-state=structuredClone(state);
+const backupKey=storageKey+"-backup",damagedKey=storageKey+"-damaged";
+let saves={},storageOk=true,state;
+let previousSave=null,damagedSave=null,saveReadFailed=false,saveNotice="";
+function isSaveObject(value){
+  return value!==null&&typeof value==="object"&&!Array.isArray(value);
+}
+function saveMessage(kind){
+  const messages={
+    temporary:["임시 저장 중입니다. 탭을 닫으면 새 진행이 사라집니다. 저장 공간과 권한을 확인해 주세요.","Changes are only in this tab. Check browser storage and permissions before closing it.","保存できません。このタブを閉じると新しい進行状況が失われます。空き容量と権限をご確認ください。"],
+    backup:["이번 진행은 저장했지만 백업을 갱신하지 못했습니다.","Progress saved. The backup could not be updated.","進行状況を保存しましたが、バックアップを更新できませんでした。"],
+    recovered:["손상된 기록을 백업에서 복구했습니다. 이어하기에서 진행 시점을 확인해 주세요.","Restored from backup. Check your progress in Continue.","破損した記録をバックアップから復元しました。進行状況をご確認ください。"],
+    damaged:["읽을 수 없는 기록을 제외했습니다. 남은 기록은 이어하기에서 확인해 주세요.","Unreadable records were set aside. Check the remaining saves in Continue.","読み込めない記録を除外しました。残りの記録を「つづきから」でご確認ください。"]
+  };
+  return messages[kind][gameLanguage==="en"?1:gameLanguage==="ja"?2:0];
+}
+function showSaveNotice(kind){
+  if(!document.createElement||kind===saveNotice)return;
+  saveNotice=kind;
+  let note=$("save-notice");
+  if(!kind){note?.remove();return;}
+  if(!note){
+    note=document.createElement("aside");
+    note.id="save-notice";note.setAttribute("role","alert");
+    const close=document.createElement("button");
+    close.type="button";close.textContent="×";
+    close.setAttribute("aria-label",translatedLine("닫기"));
+    close.onclick=()=>showSaveNotice("");
+    note.append(document.createElement("span"),close);
+    document.body.append(note);
+  }
+  note.firstChild.textContent=saveMessage(kind);
+}
+// Validate each slot independently. Migrate a clone before checking current
+// invariants so legacy checkpoints can still use the original migration path.
+function checkedSlot(raw){
+  if(!isSaveObject(raw)||raw.v!==1||!Array.isArray(raw.events)||
+     !raw.events.every(e=>isSaveObject(e)&&(typeof e.id==="string"||typeof e.title==="string")))return null;
+  try{
+    const run=normalizeSave(raw);
+    if(!Object.hasOwn(phaseNames,run.phase)&&run.phase!=="weatherBriefing")return null;
+    if(!Number.isInteger(run.month)||run.month<1||run.month>run.duration||
+       !Number.isSafeInteger(run.fund)||!isSaveObject(run.stats)||
+       !stats.every(key=>Number.isFinite(run.stats[key])&&run.stats[key]>=0&&run.stats[key]<=statMax(key))||
+       !["hp","stress","motivation"].every(key=>Number.isFinite(run[key])&&run[key]>=0&&run[key]<=100))return null;
+    if(!Array.isArray(run.plan)||run.plan.length!==3||!run.plan.every(id=>id===null||Object.hasOwn(actions,id))||
+       !Array.isArray(run.events)||!run.events.every(e=>isSaveObject(e)&&(e.id==null||typeof e.id==="string"))||
+       !Array.isArray(run.log)||!run.log.every(line=>typeof line==="string")||
+       !Array.isArray(run.past)||!run.past.every(row=>isSaveObject(row)&&(!row.plan||Array.isArray(row.plan)))||
+       !Array.isArray(run.salesBook)||!run.salesBook.every(isSaveObject)||
+       !Array.isArray(run.unlocked)||!Object.hasOwn(products,run.product)||
+       !["flags","level","counts","people","shop","stock"].every(key=>isSaveObject(run[key]))||
+       !Object.values(run.people).every(isSaveObject)||!Object.values(run.fairBook||{}).every(isSaveObject))return null;
+    if(["scene","review","visit","slotEvent"].includes(run.phase)){
+      const seq=run.sequence;
+      if(!isSaveObject(seq)||![0,1,2].includes(seq.index))return null;
+      if(["scene","review"].includes(run.phase)&&(!isSaveObject(seq.before)||!isSaveObject(seq.after)||
+         !Object.hasOwn(choreography,seq.activity||run.plan[seq.index])))return null;
+    }
+    if(["event","slotEvent"].includes(run.phase)&&!events.some(e=>e.id===run.pending))return null;
+    if(["ending","investiture"].includes(run.phase)&&!Object.hasOwn(endingScenes,run.ending))return null;
+    return run;
+  }catch{return null;}
+}
+function readSaveBook(){
+  if(previewLesson||previewFair||storyDemo)return {};
+  let raw;
+  try{raw=localStorage.getItem(storageKey);}
+  catch{saveReadFailed=true;storageOk=false;showSaveNotice("temporary");return {};}
+  if(raw===null)return {};
+  let book,backup,changed=false,restored=false,skipped=false;
+  function fallback(){
+    if(backup===undefined){
+      try{backup=JSON.parse(localStorage.getItem(backupKey));}catch{backup=null;}
+      if(!isSaveObject(backup))backup=null;
+    }
+    return backup;
+  }
+  try{book=JSON.parse(raw);}catch{book=null;}
+  if(!isSaveObject(book)){
+    changed=true;
+    // Old array-shaped books can still contain valid numbered notebooks.
+    const old=book;
+    restored=!!fallback();
+    book={...backup};
+    if(Array.isArray(old))for(const key of ["1","2","3"])if(old[key]!=null)book[key]=old[key];
+  }
+  for(const key of coverSaveSlots){
+    if(book[key]==null)continue;
+    const run=checkedSlot(book[key]);
+    if(run){book[key]=run;continue;}
+    changed=true;
+    const prior=checkedSlot(fallback()?.[key]);
+    if(prior){book[key]=prior;restored=true;}
+    else{delete book[key];skipped=true;}
+  }
+  for(const key of ["gallery","cgSeen","growthGallery","farewellGallery"]){
+    if(book[key]!=null&&!isSaveObject(book[key])){delete book[key];skipped=changed=true;}
+  }
+  for(const [key,years] of Object.entries(book.growthGallery||{})){
+    if(!Array.isArray(years)||!years.every(year=>isSaveObject(year)&&
+       (year.entries==null||Array.isArray(year.entries)&&year.entries.every(isSaveObject)))){
+      delete book.growthGallery[key];skipped=changed=true;
+    }
+  }
+  if(changed){
+    // Keep original bytes until they can be quarantined before the first write.
+    damagedSave=raw;
+    showSaveNotice(restored&&!skipped?"recovered":"damaged");
+  }else previousSave=raw;
+  return book;
+}
 let tab="title";
 let selectedSlot=0;
 let editingVisit=false;
@@ -93,7 +199,35 @@ function persist(){
   writeSaveBook(saves);
 }
 function writeSaveBook(book){
-  try{localStorage.setItem(storageKey,JSON.stringify(book));}catch{storageOk=false;}
+  if(previewLesson||previewFair||storyDemo)return;
+  let backupOk=true;
+  try{
+    if(saveReadFailed)throw new Error("Unreadable storage");
+    const data=JSON.stringify(book);
+    if(damagedSave!==null){
+      localStorage.setItem(damagedKey,damagedSave);
+      if(localStorage.getItem(damagedKey)!==damagedSave)throw new Error("Original not preserved");
+      damagedSave=null;
+    }
+    if(previousSave!==null&&data!==previousSave){
+      try{localStorage.setItem(backupKey,previousSave);}catch{backupOk=false;}
+    }
+    localStorage.setItem(storageKey,data);
+    if(localStorage.getItem(storageKey)!==data)throw new Error("Save verification failed");
+    if(previousSave===null){
+      try{if(localStorage.getItem(backupKey)===null)localStorage.setItem(backupKey,data);}
+      catch{backupOk=false;}
+    }
+    previousSave=data;
+    storageOk=true;
+    if(!backupOk)showSaveNotice("backup");
+    else if(saveNotice==="temporary"||saveNotice==="backup")showSaveNotice("");
+    return true;
+  }catch{
+    storageOk=false;
+    showSaveNotice("temporary");
+    return false;
+  }
 }
 function flash(message){ $("flash").textContent=message; }
 function btn(label,action,disabled=false,style=""){
@@ -1181,6 +1315,28 @@ function motionReduced(){
 function syncMotion(){
   document.documentElement.dataset.gameMotion=motionMode==="reduced"?"reduced":motionReduced()?"gentle":"full";
 }
+const textSizeKey="earl-phantomhive-reading-size";
+const textSizes=["100","115","130"];
+let textSize="100";
+try{
+  const saved=localStorage.getItem(textSizeKey);
+  if(textSizes.includes(saved))textSize=saved;
+}catch{}
+const graphicsKey="earl-phantomhive-economy";
+let economyGraphics=false;
+try{economyGraphics=localStorage.getItem(graphicsKey)==="on";}catch{}
+function graphicsControls(){
+  const [label,hint]={ko:["저사양 모드","흐림과 그림자 효과를 줄이고 일정 화면을 덜 자주 갱신합니다."],
+    en:["Low graphics","Reduces blur, shadows and lesson updates."],
+    ja:["軽量モード","ぼかしや影を減らし、予定の再生画面の更新頻度を下げます。"]}[gameLanguage];
+  return '<section class="mixer"><h3>'+label+'</h3><p>'+hint+'</p><div class="opts reading-sizes">'+
+    option("꺼짐","economy:off",!economyGraphics)+option("켜짐","economy:on",economyGraphics)+'</div></section>';
+}
+function readingControls(){
+  const label={ko:"대사 글자 크기",en:"Dialogue text size",ja:"セリフの文字サイズ"}[gameLanguage];
+  return '<section class="mixer"><h3>'+label+'</h3><div class="opts reading-sizes">'+
+    textSizes.map(n=>option(n+"%","text-size:"+n,textSize===n)).join("")+'</div></section>';
+}
 function motionControls(){
   return '<section class="mixer"><h3>동작 설정</h3><p>시엘의 인사, 일정 애니메이션과 대사 표시 효과</p><div class="opts motion-options">'+
     Object.entries(motionLabels).map(([key,name])=>option(name,"motion:"+key,motionMode===key,false)).join("")+'</div></section>';
@@ -1196,7 +1352,7 @@ function savePanel(){
       (index?btn("저장","store:"+id,false,"slot-write"):"")+btn("불러오기","load:"+id,!record,"slot-read")+'</div></div>';
   }).join("");
   return frame("저장 · 설정",'<section class="notebook-slots" aria-labelledby="save-slots-title"><h3 id="save-slots-title">저장 기록</h3>'+rows+'</section>'+(!storageOk?'<p class="small danger">브라우저 저장소를 사용할 수 없습니다. 이 탭을 닫으면 진행 내용이 사라집니다.</p>':"")+
-    '<div class="notebook-settings">'+dialogueThemeControls()+languageControls()+audioControls()+motionControls()+'</div>'+instructionBook()+
+    '<div class="notebook-settings">'+dialogueThemeControls()+languageControls()+audioControls()+motionControls()+readingControls()+graphicsControls()+'</div>'+instructionBook()+
     '<div class="notebook-actions">'+(state.phase!=="contract"?btn("프롤로그 다시 보기","recollect"):"")+btn("새 회차","reset")+btn("표지로","tab:title")+'</div>'+
     '<details class="annexes game-references"><summary>제작 참고</summary><ul><li>프린세스 메이커 3</li><li>카모카테 시리즈</li><li>카이로소프트 ‘○○○ 스토리’ 시리즈</li></ul></details>');
 }
@@ -1496,7 +1652,8 @@ function marketPanel(){
     (reason?'<p class="shop-unavailable">'+reason+'</p>':'')+'</section></div></div>';
 }
 const panels={market:marketPanel,title:titlePanel,continue:coverPanel,album:coverPanel,settings:coverPanel,exit:coverPanel,plan:planPanel,status:statusPanel,estate:managementPanel,townhouse:managementPanel,staffing:managementPanel,company:managementPanel,record:recordPanel,save:savePanel};
-state=normalizeSave(state);
+saves=readSaveBook();
+state=saves.auto?structuredClone(saves.auto):normalizeSave(initial());
 // Preserve recoverable ending data before a saved campaign is replaced.
 for(const run of [saves.auto,saves[1],saves[2],saves[3]]){
   if(run?.phase!=="ending"||!Object.hasOwn(endingScenes,run.ending))continue;
@@ -1934,6 +2091,16 @@ function handleAction(key,rect,confirmed=false){
     try{localStorage.setItem(dialogueThemeKey,id);}catch{}
     render();focusAction("dialogue-theme:"+id);return;
   }
+  if(action==="economy"&&(tab==="save"||tab==="settings")&&["on","off"].includes(id)){
+    economyGraphics=id==="on";document.documentElement.toggleAttribute("data-economy",economyGraphics);
+    try{localStorage.setItem(graphicsKey,id);}catch{}
+    render();focusAction(key);return;
+  }
+  if(action==="text-size"&&(tab==="save"||tab==="settings")&&textSizes.includes(id)){
+    textSize=id;document.documentElement.dataset.textSize=id;
+    try{localStorage.setItem(textSizeKey,id);}catch{}
+    render();focusAction(key);return;
+  }
   if(action==="motion"&&(tab==="save"||tab==="settings")&&Object.hasOwn(motionLabels,id)){
     motionMode=id;try{localStorage.setItem(motionKey,id);}catch{}
     syncMotion();render();focusAction("motion:"+id);return;
@@ -2026,7 +2193,7 @@ function handleAction(key,rect,confirmed=false){
     render();
     $("panel").scrollTop=scroll;
     focusAction(key);
-    if(matchMedia("(max-width:960px) and (orientation:portrait), (max-width:540px)").matches){
+    if(matchMedia("(orientation:portrait), (max-width:540px)").matches){
       const heading=document.querySelector(".property-desk h3");
       if(heading){
         heading.tabIndex=-1;
@@ -2320,6 +2487,8 @@ fitHomeStanding();
 render();
 
 document.documentElement.lang=gameLanguage;
+document.documentElement.toggleAttribute("data-economy",economyGraphics);
+document.documentElement.dataset.textSize=textSize;
 if(gameLanguage!=="ko")document.title=gameString("title");
 document.documentElement.dataset.dialogueTheme=dialogueTheme;
 syncMotion();

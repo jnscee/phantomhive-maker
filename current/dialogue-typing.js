@@ -21,7 +21,7 @@
     frame=0;
     CSS.highlights.delete(highlightName);
   }
-  const mobileReading=matchMedia("(max-width:960px) and (orientation:portrait), (max-height:550px) and (orientation:landscape)");
+  const mobileReading=matchMedia("(orientation:portrait), (max-height:550px) and (orientation:landscape)");
   function sync(){
     const next=scene.querySelector(selector);
     const choices=next?.closest("#conversation")?.querySelector(".answers:not([hidden]) button");

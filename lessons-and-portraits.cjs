@@ -563,6 +563,7 @@ async function check(browserType){
   const browser=await browserType.launch({headless:true,...(browserType===chromium&&process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});
   try{
     await require("./tools/content-editor/story-flow-check.cjs")(browser,base);
+    await require("./tools/compatibility-check.cjs")(browser,base);
     for(const viewport of [{width:1280,height:800},{width:390,height:844}]){
       await checkVisitReplayAges(browser,viewport);
       await checkMemoryAndWarning(browser,viewport);
