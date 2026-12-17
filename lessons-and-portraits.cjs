@@ -493,6 +493,23 @@ async function checkMobileLessonReview(page){
   assert.equal(await sheet.count(),0);
 }
 
+async function checkStockCount(page){
+  await openGame(page);
+  for(const [language,expected] of [["ko",["재고 0개","재고 1개","재고 2개"]],
+                                    ["en",["Stock 0 units","Stock 1 unit","Stock 2 units"]],
+                                    ["ja",["在庫 0個","在庫 1個","在庫 2個"]]]){
+    const actual=await page.evaluate(language=>{
+      gameLanguage=language;
+      const timeline=document.createElement("section");
+      timeline.innerHTML=monthlyTimeline([0,1,2].map(count=>
+        "목제 완구 1개 소매 · 매출 £14 / 생산비 £7 / 재고 "+count+"개"));
+      translateSubtree(timeline);
+      return [...timeline.querySelectorAll("li")].map(row=>row.textContent.split(" / ").pop());
+    },language);
+    assert.deepEqual(actual,expected);
+  }
+}
+
 async function checkRestMusic(page){
   await openGame(page);
   await page.evaluate(()=>{
@@ -778,6 +795,7 @@ async function check(browserType){
         await checkHandoffToolbar(fairPage);
         await checkMobileChatPortraits(fairPage);
         await checkMobileLessonReview(fairPage);
+        await checkStockCount(fairPage);
         await checkRestMusic(fairPage);
       }
       await fairPage.close();
