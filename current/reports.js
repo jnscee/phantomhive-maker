@@ -119,6 +119,8 @@ function deltaRow(key,before,after){
     '<strong>'+direction+' '+(change===0?'0':signed(change))+'</strong></div>';
 }
 function logEffect(text){
+  const stock=/^재고 (\d[\d,]*개)$/.exec(text);
+  if(stock)return "재고 <span>"+stock[1]+"</span>";
   const cash=/^(매출|생산비|저택 유지·채무 상환|수익 분담금) (£[\d,]+(?:\.\d+)?)$/.exec(text);
   if(cash){
     const tone=cash[1]==="매출"?"gain":"loss";
