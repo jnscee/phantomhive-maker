@@ -172,6 +172,7 @@ function drawOpening(focus=false){
   $("opening-speaker").hidden=!speaker;
   $("opening-speaker").textContent=speaker;
   $("opening-line").textContent=signing?"왕실은 작위 승인을 보류했습니다. 금고에 남은 돈은 "+money(state.fund)+". 도련님, 가문의 첫 장부는 어느 수첩에 보관하면 되겠습니까?":entry.text;
+  $("opening-line").parentElement.scrollTop=0;
   $("opening-slots").hidden=!signing;
   if(signing)$("opening-slots").innerHTML=[1,2,3].map(n=>btn("수첩 "+n+" · "+(saves[n]?monthText(saves[n].month):"빈 슬롯"),"contract-slot:"+n)).join("");
   $("opening-prev").disabled=i===0;

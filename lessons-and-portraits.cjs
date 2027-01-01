@@ -407,6 +407,58 @@ async function checkDeliveryDialogue(page){
   await card.locator('[data-action="term-close"]').click();
 }
 
+async function checkDialogueAlignment(browser,width,height){
+  const page=await browser.newPage({viewport:{width,height},reducedMotion:"reduce"});
+  page.setDefaultTimeout(10000);
+  try{
+    await page.route("https://**/*",route=>route.abort());
+    await page.goto(base);
+    await page.evaluate(()=>{
+      state=initial();tab="plan";
+      state.openingLine=openingLines.findIndex(line=>line.scene.art==="lesson"&&line.beat===3);
+      render();stopOpeningAuto();drawOpening();
+    });
+    await page.waitForFunction(()=>{
+      const stage=document.getElementById("scene");
+      return Math.abs(parseFloat(stage.style.getPropertyValue("--portrait-scene-height"))-stage.clientHeight)<1;
+    });
+    const card=page.locator("#opening-dialogue:visible, #conversation > article.dialogue:visible");
+    const eye=page.locator("#dialogue-visibility");
+    const toolbar=page.locator(".opening-top:visible");
+    const frame=await card.boundingBox(),toggle=await eye.boundingBox(),bar=await toolbar.boundingBox();
+    const mount=await page.locator(".scene-mount").boundingBox();
+    // The painted crest ignores pointer events, so successful clicks alone cannot detect clipping.
+    if(width>height)assert.ok(bar.y>=mount.y+mount.height*.12,JSON.stringify({bar,mount}));
+    async function compare(label,element,reference){
+      const box=await element.boundingBox();
+      for(const key of ["x","y","width","height"])
+        assert.ok(box&&Math.abs(box[key]-reference[key])<=1,label+" "+key+" "+JSON.stringify({box,reference}));
+    }
+    await page.locator("#opening-skip").click();
+    await compare("signing",card,frame);
+    await compare("signing eye",eye,toggle);
+    assert.ok(await page.locator("#opening-next").isHidden());
+    assert.equal(await page.locator(".opening-top button:visible:not(#dialogue-visibility)").count(),0);
+    const slots=await page.locator("#opening-slots").boundingBox();
+    assert.ok(slots.height>0&&slots.y>=toggle.y+toggle.height-1&&slots.y+slots.height<=frame.y+1);
+    await page.locator('[data-action="contract-slot:1"]').click();
+    await page.locator("#opening-next").click();
+    assert.equal(await page.locator("#opening-speaker").innerText(),"타나카");
+    assert.equal(await toolbar.locator("button:visible:enabled").count(),4);
+    for(const scene of ["handoff","ring","recruit"]){
+      if(scene==="ring")await page.evaluate(()=>{
+        state.openingLine=openingLines.findIndex(line=>line.scene.art==="ring"&&line.beat===5);
+        drawOpening();
+      });
+      if(scene==="recruit")await page.evaluate(()=>{state.phase="plan";openRecruitMemory("maid");});
+      await compare(scene,card,frame);
+      await compare(scene+" bar",toolbar,bar);
+      await compare(scene+" eye",eye,toggle);
+    }
+    console.log("PASS dialogue alignment",width,height,JSON.stringify({frame,bar}));
+  }finally{await page.close();}
+}
+
 async function checkHandoffToolbar(page){
   await openGame(page);
   await page.evaluate(()=>{
@@ -562,6 +614,7 @@ async function checkExhibitionClosing(page){
 async function check(browserType){
   const browser=await browserType.launch({headless:true,...(browserType===chromium&&process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});
   try{
+    for(const [width,height] of [[1611,949],[390,844],[844,390]])await checkDialogueAlignment(browser,width,height);
     await require("./tools/content-editor/story-flow-check.cjs")(browser,base);
     await require("./tools/compatibility-check.cjs")(browser,base);
     for(const viewport of [{width:1280,height:800},{width:390,height:844}]){

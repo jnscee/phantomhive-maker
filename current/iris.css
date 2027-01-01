@@ -817,10 +817,14 @@ body { background:radial-gradient(ellipse at 50% 42%,#263247,#0c1421 78%); }
 .notebook-slots .opts button:is(:hover,:focus-visible):enabled { outline:2px solid #e4c997; outline-offset:1px; }
 
 /* Contest results occupy the same reading area as the dialogue that follows. */
-#scene {--reading-bottom:calc(var(--portrait-scene-height,100vh) * .065); --reading-width:min(68%,38rem); --reading-min-height:min(9.25rem,34%)}
+#scene {
+  --reading-bottom:calc(var(--portrait-scene-height,100svh) * .065);
+  --reading-width:min(68%,38rem);
+  --reading-height:min(9.25rem,calc(var(--portrait-scene-height,100svh) * .34));
+}
 #scene #conversation .contest-screen > :is(article.dialogue,.award-sheet),
 #scene :is(#conversation,.opening-mat):not([data-review=true]) > .dialogue {
-  box-sizing:border-box; width:var(--reading-width); min-height:var(--reading-min-height); margin-inline:auto;
+  box-sizing:border-box; width:var(--reading-width); min-height:var(--reading-height); margin-inline:auto;
 }
 #scene :is(#conversation,.opening-mat):not([data-review=true]) > .dialogue,
 #scene #conversation .contest-screen > article.dialogue {
@@ -832,15 +836,15 @@ body { background:radial-gradient(ellipse at 50% 42%,#263247,#0c1421 78%); }
   margin:0; line-height:1.72; word-break:keep-all; overflow-wrap:anywhere;
 }
 :is(#conversation,.opening-mat) .dialogue h2 { margin:4px 0 9px; }
-@media(orientation:portrait),(max-width:540px) {
-  #scene {--reading-bottom:16px; --reading-width:min(100%,35rem); --reading-min-height:min(9.5rem,32svh)}
+@media(orientation:portrait) {
+  #scene {--reading-bottom:16px; --reading-width:min(100%,35rem); --reading-height:min(9.5rem,calc(var(--portrait-scene-height,100svh) * .34))}
   #scene :is(#conversation,.opening-mat):not([data-review=true]) > .dialogue,
   #scene #conversation .contest-screen > article.dialogue {
     justify-self:center; max-height:42svh;
   }
 }
 @media(max-height:550px) and (orientation:landscape) {
-  #scene {--reading-width:min(75%,35rem); --reading-min-height:min(7rem,34%)}
+  #scene {--reading-width:min(100%,38rem); --reading-height:min(8rem,calc(var(--portrait-scene-height,100svh) * .42))}
   #scene :is(#conversation,.opening-mat):not([data-review=true]) > .dialogue,
   #scene #conversation .contest-screen > article.dialogue {
     padding:10px 18px;
@@ -855,14 +859,6 @@ body { background:radial-gradient(ellipse at 50% 42%,#263247,#0c1421 78%); }
 :is(#conversation,.opening-mat) .dialogue,:is(#conversation,.opening-mat) > .answers button {
   background:var(--dialogue-glass);
   -webkit-backdrop-filter:blur(7px) saturate(115%); backdrop-filter:blur(7px) saturate(115%);
-}
-#scene :is(#conversation,.opening-mat):not([hidden]):has(> .answers:not([hidden])) {
-  display:grid; grid-template: minmax(0,1fr) auto / minmax(0,1fr);
-  padding-bottom:clamp(12px,3cqw,34px); row-gap:8px;
-}
-#scene :is(#conversation,.opening-mat):not([data-review=true]):has(> .answers:not([hidden])) > .dialogue {
-  position:relative; inset:auto; grid-area:2/1; min-height:min(9.25rem,15cqw);
-  max-height:min(42svh,23cqw);
 }
 :is(#conversation,.opening-mat) > .answers {
   grid-area:1/1; position:relative; inset:auto; transform:none; z-index:3; pointer-events:auto;
@@ -881,10 +877,6 @@ body { background:radial-gradient(ellipse at 50% 42%,#263247,#0c1421 78%); }
   background:#6587a780; border-color:#d5e7fa;
 }
 @media(pointer:coarse) { :is(#conversation,.opening-mat) > .answers button { min-height:44px; } }
-@media(orientation:portrait) {
-  #scene :is(#conversation,.opening-mat):not([data-review=true]):has(> .answers:not([hidden])) > .dialogue { max-height:38svh; min-height:min(9.25rem,28svh); }
-  :is(#conversation,.opening-mat) > .answers { align-self:center; }
-}
 @media(max-height:550px) and (orientation:landscape) {
   :is(#conversation,.opening-mat) > .answers { width:min(72%,24rem); grid-template-columns:repeat(2,minmax(0,1fr)); padding:7px; gap:4px; }
   :is(#conversation,.opening-mat) > .answers button { padding:5px 8px; }
@@ -1932,19 +1924,6 @@ html[data-game-motion=reduced] :is(.company-worker img,.duty-walker,.duty-walker
   #calendar .calendar-run { width:100%; }
   #calendar .fair-notice > summary { grid-template-columns:minmax(0,1fr); }
 }
-@media(orientation:portrait),(max-width:700px) and (orientation:landscape) {
-  #scene #overture:not([data-voice-only=true]) .opening-mat,
-  #scene #conversation:not([data-review=true]):has(> .dialogue) { padding-inline:2%; }
-  #scene #overture:not([data-voice-only=true]) .opening-mat > #opening-dialogue,
-  #scene #conversation:not([data-review=true]) > article.dialogue {
-    box-sizing:border-box; left:2%; right:2%; width:96%; max-width:none; min-width:0;
-    margin-inline:auto; justify-self:center; align-self:end; overflow-y:auto;
-  }
-  #scene #overture:not([data-voice-only=true]) .opening-mat > #opening-dialogue { width:100%; position:relative; inset:auto; grid-row:2; }
-  #scene #conversation:not([data-review=true]):has(> .answers:not([hidden])) > article.dialogue { width:100%; inset:auto; }
-}
-
-
 #scene .cover-name small,#scene .book-cover .cover-name h2 {font-family:"SaolDisplay-Regular",Georgia,serif!important;font-weight:400;font-synthesis:none}
 .cover-language {display:flex;align-items:center;justify-content:center;gap:.8rem;margin-top:.55rem}
 .cover-language label {font:400 .88rem "SaolDisplay-Regular",Georgia,serif;letter-spacing:.12em;color:#ead7b3}
