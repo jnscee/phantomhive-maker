@@ -1,19 +1,34 @@
 /* Cast and dialogue inherit the same stage rules as other story events. */
 #scene:has(#conversation:not([hidden]) [data-book]) :is(#money,#date){visibility:hidden}
 #conversation .recruit-controls{pointer-events:auto;z-index:3}
-/* Keep playback actions above the faces when a standing portrait is present. */
+/* The 16:9 artwork starts behind the iris plaque. Leave space for its
+   lowest point and keep the last key in place even without playback. */
+#scene {
+  --reader-bar-gap:max(8px,calc(var(--portrait-scene-height,82svh) * .05));
+  --reader-bar-width:min(24rem,96%);
+  --reader-bar-padding:3px;
+  --reader-eye-size:36px;
+  --reader-bar-height:calc(var(--reader-eye-size) + 2 * var(--reader-bar-padding) + 2px);
+}
+@media (pointer:coarse) {
+  #scene {--reader-eye-size:44px}
+}
+@media (orientation:portrait) {
+  #scene {--reader-bar-gap:clamp(10px,4cqw,24px);--reader-bar-height:52px}
+}
 #scene :is(#overture,#conversation) > .opening-top {
-  position:absolute;inset:2px 0 auto;grid-area:auto;
-  width:min(24rem,96%);max-width:100%;margin-inline:auto;box-sizing:border-box;
+  position:absolute;inset:var(--reader-bar-gap) 0 auto;grid-area:auto;
+  width:var(--reader-bar-width);height:var(--reader-bar-height);margin-inline:auto;
+  padding:var(--reader-bar-padding);box-sizing:border-box;
   grid-template-columns:minmax(0,.8fr) repeat(2,minmax(0,1.2fr)) auto;
 }
-@media (max-height:540px) and (orientation:landscape) {
+@media (max-height:550px) and (orientation:landscape) {
+  #scene {--reader-bar-width:min(10rem,96%);--reader-bar-padding:1px}
   #scene :is(#overture,#conversation) > .opening-top {
-    width:max-content;grid-template-columns:repeat(4,auto);
-    gap:1px;padding:1px;
+    grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:1px;
   }
   #scene :is(#overture,#conversation) > .opening-top button {
-    width:32px;min-height:28px;padding:0;font-size:0;
+    min-height:var(--reader-eye-size);padding:0;font-size:0;
   }
 }
 #conversation .recruit-backdrop{width:100%;height:100%}
@@ -84,13 +99,6 @@
   #scene[data-cast-age="11"] #conversation:has(> .cast-left [data-portrait=elizabeth]) > .cast-left {left:17%}
   #scene[data-cast-age="11"] #conversation:has(> .cast-left [data-portrait=elizabeth]) > .cast-right {left:81%}
 }
-@media (orientation:landscape) {
-  #scene #overture[data-ring-shadows=true] .opening-mat > #opening-dialogue {
-    position:absolute;grid-area:auto;inset:auto 8% clamp(6px,1.5cqw,16px) 0;
-    width:min(50%,38rem);height:auto;min-height:0;max-height:50%;margin-inline:auto;
-    padding:clamp(7px,1.15cqw,14px) clamp(12px,1.65cqw,22px);
-  }
-}
 /* The open record takes input above both the schedule and the date plaque. */
 #scene[data-mode="record"] #sheet {z-index:8}
 #scene[data-ending-summary=true] #sheet {z-index:8}
@@ -98,8 +106,8 @@
 
 #dialogue-visibility {display:none}
 #scene[data-story=true] #dialogue-visibility {
-  display:inline-grid;place-items:center;box-sizing:border-box;width:36px;height:36px;
-  padding:0;cursor:pointer;color:#edf2f9;line-height:1;touch-action:manipulation;
+  display:inline-grid;place-items:center;box-sizing:border-box;width:var(--reader-eye-size);height:var(--reader-eye-size);
+  min-height:var(--reader-eye-size);padding:0;cursor:pointer;color:#edf2f9;line-height:1;touch-action:manipulation;
 }
 #scene #dialogue-visibility::before {content:none}
 #scene[data-story=true] > #dialogue-visibility,
@@ -107,7 +115,9 @@
   border:1px solid #9aaec490;border-radius:6px;background:#18283de8;
 }
 #scene[data-story=true] > #dialogue-visibility {
-  position:absolute;z-index:10;right:12%;top:10%;
+  position:absolute;z-index:10;
+  top:calc(var(--reader-bar-gap) + (var(--reader-bar-height) - var(--reader-eye-size)) / 2);
+  right:calc((100% - var(--reader-bar-width)) / 2 + var(--reader-bar-padding) + 1px);
 }
 #scene[data-story=true] #dialogue-visibility:is(:hover,:focus-visible) {background:#425c77}
 #dialogue-visibility:focus-visible {outline:2px solid white;outline-offset:2px}
@@ -128,7 +138,6 @@ img:is([src$="/soma.webp"],[src$="/agni.webp"],[src$="/mey-owl.webp"]) {
 }
 
 body.guiding #scene #dialogue-visibility {display:none}
-@media(pointer:coarse){#scene[data-story=true] #dialogue-visibility {width:44px;height:44px}}
 
 /* The native greeting button contains the visible, age-specific portrait. */
 #scene[data-mode=home] #ciel-greet {
@@ -226,22 +235,9 @@ html[data-game-motion=gentle] #ciel-greet > .greeting-hop {
 @media(orientation:portrait),(max-width:700px) and (orientation:landscape) {
   #scene[data-story=true] {
     --portrait-height:min(calc(var(--portrait-scene-height) * .74),calc(var(--portrait-scene-width) * .77));
-    --line-height-mobile:min(10rem,26dvh);
-    --opening-inset:min(16px,3cqw);
-  }
-  #scene #overture:not([data-voice-only=true]) .opening-mat {
-    display:grid; grid-template:minmax(0,1fr) var(--line-height-mobile) / minmax(0,1fr);
-    padding:16px 2% var(--opening-inset); justify-content:stretch;
-  }
-  #scene #overture:not([data-voice-only=true]) .opening-mat > #opening-dialogue {
-    grid-area:2/1; width:100%; height:100%; max-height:none; min-height:0; justify-self:stretch;
   }
   #scene #overture:not([data-voice-only=true]) #opening-cast > img.cast {
-    bottom:calc(var(--opening-inset) + var(--line-height-mobile) - 5px);
-  }
-  #scene #conversation:not([data-review=true]) > article.dialogue,
-  #scene #conversation .contest-screen > article.dialogue {
-    height:var(--line-height-mobile); min-height:0; max-height:var(--line-height-mobile); overflow-y:auto;
+    bottom:calc(var(--reading-bottom) + var(--reading-height) - 5px);
   }
   /* Keep the card and choices in their reading rows above the art. */
   #scene #conversation:not([hidden]):not([data-review=true]):has(> .cast):has(> .dialogue) {
@@ -305,17 +301,11 @@ html[data-game-motion=gentle] #ciel-greet > .greeting-hop {
   #scene:has(#conversation > .cast-left [data-portrait=elizabeth]):has(#conversation > .answers:not([hidden])):not(:has(#conversation > .answers > button:nth-child(3))) #date {
     top:auto;bottom:4px;left:2px;transform-origin:bottom left;
   }
-  #scene[data-story=true]:has(#conversation:not([hidden]) > .standing-window.cast) > #dialogue-visibility {
-    top:2px;right:2px;
-  }
   #scene #conversation:has(> .cast-right [data-portrait=ciel]) > .answers:has(> button:nth-child(3)) > button {
     padding-inline:4px;
   }
   #scene #conversation:has(> .cast-right [data-portrait=ciel]) > .answers > button:last-child:nth-child(odd) {
     grid-column:1/-1;
-  }
-  #scene[data-story=true]:has(#conversation > .answers:not([hidden])) > #dialogue-visibility {
-    top:2%;right:3%;
   }
   #scene #conversation:has(> .cast-left [data-portrait=elizabeth]) > .standing-window.cast-left {left:16%}
   #scene #conversation:has(> .cast-left [data-portrait=elizabeth]) > .standing-window.cast-right {left:84%}
@@ -485,22 +475,10 @@ html:lang(en) #calendar .card-bank .lesson:not(.visit-card) .planner-icon {
 }
 
 @media (max-width: 420px) and (orientation: portrait) {
-  html:is(:lang(en), :lang(ja)) #scene :is(#conversation, #overture) .opening-top {
-    inset-inline: 2%;
-    width: min(24rem,96%);
-    max-width: 96%;
-    margin-inline: auto;
-    box-sizing: border-box;
-  }
   html:is(:lang(en), :lang(ja)) #scene :is(#conversation, #overture) .opening-top button {
     min-width: 0;
     padding-inline: 4px;
     white-space: normal;
-  }
-  html:is(:lang(en), :lang(ja)) #scene #conversation:not([data-review=true]) > article.dialogue[data-book] {
-    height: auto;
-    min-height: min(8rem, 22dvh);
-    max-height: min(19rem, 45dvh);
   }
 }
 
@@ -528,7 +506,6 @@ html:lang(en) #calendar .card-bank .lesson:not(.visit-card) .planner-icon {
 #impact-summary .impact-arrow {display:none}
 #impact-summary output {white-space:nowrap;font-variant-numeric:tabular-nums}
 @media (max-width:360px) and (orientation:portrait) {
-  #scene[data-story=true]:has(#conversation > .answers:not([hidden])) > #dialogue-visibility {top:2%;right:3%}
   #impact-summary .impact-arrow {display:inline;font-size:1.2em}
   #impact-summary .impact-label {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   #impact-summary footer button {padding-inline:6px}
@@ -538,9 +515,10 @@ html:lang(en) #calendar .card-bank .lesson:not(.visit-card) .planner-icon {
 
 /* The stage has the same reading rail with a backdrop, a cast, or both.
    Choices occupy the foreground without resizing the portrait row. */
-#scene #conversation:not([hidden]):not([data-review=true]):has(> article.dialogue:not(#impact-summary)) {
+#scene :is(#overture:not([data-voice-only=true]) .opening-mat,
+           #conversation:not([data-review=true])):not([hidden]):has(> article.dialogue:not(#impact-summary)) {
   display:grid;
-  grid-template:minmax(0,1fr) var(--cast-reading-row,min(9.25rem,34%)) var(--cast-reading-inset,6.5%) / minmax(0,1fr);
+  grid-template:minmax(0,1fr) var(--reading-height) var(--reading-bottom) / minmax(0,1fr);
   box-sizing:border-box;padding:0 2%;gap:0;
 
   > article.dialogue {
@@ -555,21 +533,34 @@ html:lang(en) #calendar .card-bank .lesson:not(.visit-card) .planner-icon {
   }
 }
 
+/* Compensate for the contest panel's one-pixel border. */
+#scene #conversation .contest-screen:has(> article.dialogue) {
+  padding-inline:calc(2% - 1px);
+  > article.dialogue {width:var(--reading-width);height:var(--reading-height);min-height:0;max-height:none}
+}
+
+/* Prologue text scrolls vertically. The story reader paginates its text. */
+#scene #overture:not([data-voice-only=true]) #opening-dialogue,
 #scene #conversation article.dialogue.reading-card:not(#impact-summary) {
-  &, > p {transition:none;animation:none}
   display:flex;flex-direction:column;box-sizing:border-box;
   padding:clamp(10px,1.6cqw,18px) clamp(14px,2cqw,24px);
-  > h2 {position:absolute;right:5%;top:10px;margin:0;font-size:1em}
-  > p {
-    flex:1;min-height:1lh;min-width:0;margin:0;line-height:1.5;
-    column-count:1;column-fill:auto;column-gap:0;overflow:hidden;
-    orphans:1;widows:1;overflow-wrap:anywhere;
-  }
-  &:has(> .line-next) > p, &[data-paged] > p {margin-right:28px}
-  > .line-next {
+  > p {flex:1;min-width:0;min-height:0;margin:0;line-height:1.5;overflow-wrap:anywhere}
+  &:has(> .line-next:not([hidden])) > p, &[data-paged] > p {margin-right:28px}
+  > .line-next:not([hidden]) {
     position:absolute;inset:auto 3px 3px auto;z-index:2;
     width:36px;height:36px;padding:0;display:grid;place-items:center;
     animation:none;cursor:pointer;
+  }
+}
+#scene #overture #opening-next[hidden] {display:none}
+#scene #overture:not([data-voice-only=true]) #opening-dialogue > p {overflow-y:auto}
+#scene #conversation article.dialogue.reading-card:not(#impact-summary) {
+  &, > p {transition:none;animation:none}
+  > h2 {position:absolute;right:5%;top:10px;margin:0;font-size:1em}
+  > p {
+    min-height:1lh;
+    column-count:1;column-fill:auto;column-gap:0;overflow:hidden;
+    orphans:1;widows:1;
   }
   > .answers {margin:0;align-self:end;max-width:100%}
   &[data-more] > .answers {visibility:hidden}
@@ -585,17 +576,8 @@ html:lang(en) #calendar .card-bank .lesson:not(.visit-card) .planner-icon {
   }
 }
 @media (orientation:portrait) {
-  #scene {--reader-bar-height:52px;--reader-bar-gap:4px;--cast-reading-row:min(9.5rem,34%);--cast-reading-inset:16px}
-  #scene #overture > .opening-top,
-  #scene #conversation > .recruit-controls {
-    inset:var(--reader-bar-gap) 2% auto;box-sizing:border-box;
-    width:min(24rem,96%);max-width:96%;height:var(--reader-bar-height);margin-inline:auto;
-  }
   #scene #overture:not([data-signing=true]) #opening-cast {
     --cast-unit:calc((var(--portrait-scene-height) - var(--reader-bar-height) - 2 * var(--reader-bar-gap)) / var(--standing-frame-height,1));
-  }
-  #scene #overture:not([data-voice-only=true]) .opening-mat {
-    padding-inline:4%;padding-bottom:var(--reading-bottom);
   }
   #scene #conversation:not([hidden]):not([data-review=true]):has(> article.dialogue:not(#impact-summary)) {
     --dialogue-unit:max(calc(var(--home-ciel-art-height) * .92 / var(--ciel-scale)),min(var(--portrait-scene-height) * .63,var(--portrait-scene-width) * .97));
@@ -624,7 +606,7 @@ html:lang(en) #calendar .card-bank .lesson:not(.visit-card) .planner-icon {
     > .standing-window.cast {--drop:clamp(0px,(1 - var(--figure-scale)) * var(--dialogue-unit),5%)}
     > .answers > button {padding:3px 4px;min-height:clamp(32px,9cqw,44px)}
   }
-  #scene[data-story=true]:has(#conversation:not([hidden]) > :is(.dialogue,.review-sheet)) > #dialogue-visibility {
+  #scene[data-story=true]:has(#conversation:not([hidden]) > .review-sheet) > #dialogue-visibility {
     inset:4px 4px auto auto;
   }
 }
@@ -782,11 +764,7 @@ html:lang(en) #calendar .card-bank .lesson:not(.visit-card) .planner-icon {
 }
 
 @media (orientation:landscape) and (max-height:550px) {
-  #scene[data-story=true]:has(#conversation:not([hidden]) > article.dialogue:not(#impact-summary)) > #dialogue-visibility {
-    inset:6px 5% auto auto;
-  }
   #scene #conversation:not([hidden]):not([data-review=true]):has(> article.dialogue:not(#impact-summary)) {
-    --reading-width:min(100%,38rem);--cast-reading-row:min(8rem,42%);
     --cast-unit:calc(var(--portrait-scene-height) * .83);
     > .standing-window.cast {
       grid-area:1/1/2/2;bottom:0;margin:0;
@@ -798,14 +776,19 @@ html:lang(en) #calendar .card-bank .lesson:not(.visit-card) .planner-icon {
       width:50%;padding:0;gap:4px;grid-template-columns:1fr;
       max-height:calc(100% - 8px);
     }
-    &:has(> .recruit-controls) > .answers:not([hidden]) {max-height:calc(100% - 48px)}
+    &:has(> .recruit-controls) > .answers:not([hidden]) {max-height:calc(100% - var(--reader-bar-gap) - var(--reader-bar-height) - 12px)}
     > .answers > button {min-height:34px;padding:3px 5px;line-height:1.25}
     > .answers:has(> button:nth-child(5)) > button {min-height:30px;font-size:.8rem;padding:1px 2px;line-height:1.15}
     > .answers:has(> button:nth-child(3)) {grid-template-columns:repeat(2,minmax(0,1fr))}
     > .answers > button:last-child:nth-child(odd) {grid-column:1/-1}
   }
+  #scene #overture:not([data-voice-only=true]) #opening-dialogue,
   #scene #conversation article.dialogue.reading-card:not(#impact-summary) {
     padding-block:6px;
-    > .dialogue-speaker {margin-bottom:2px;font-size:1rem}
+    > :is(#opening-speaker,.dialogue-speaker) {margin-bottom:2px;font-size:1rem}
+  }
+  #scene #overture #opening-slots:not([hidden]) {
+    width:100%;grid-template-columns:repeat(3,minmax(0,1fr));padding:4px;gap:4px;
+    max-height:calc(100% - var(--reader-bar-gap) - var(--reader-bar-height) - 12px);
   }
 }
