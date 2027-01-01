@@ -1272,8 +1272,8 @@ function appendGrowthTimeline(parent,years,showStandings=false){
       add(yearHeading,"small",age+"세");
       section.append(growthStanding(age));
     }
-    if(plans.length)add(section,"p","주요 편성　"+plans.map(statResultText).join(" · "));
-    for(const entry of entries){
+    if(plans?.length)add(section,"p","주요 편성　"+plans.map(statResultText).join(" · "));
+    for(const entry of entries||[]){
       const row=add(section,"div","");row.className="growth-entry";
       add(row,"small",(calendarDate(entry.month).getUTCMonth()+1)+"월");add(row,"span",entry.title);
     }
