@@ -45,6 +45,96 @@ module.exports=async function checkCompatibility(browser,base){
     await page.evaluate(()=>persist());
     assert.equal(await page.evaluate(()=>localStorage.getItem(damagedKey)),"{");
 
+    // Record a real ending, then damage the four album sections independently
+    // of the newer campaign. Replaying the restored ending must not autosave.
+    const albums=await page.evaluate(()=>{
+      const run={...initial(),phase:"ending",ending:"ill",month:15,fund:715,people:{tanaka:{toward:6}}};
+      return {gallery:{ill:endingName("ill")},cgSeen:{"assets/prologue/ring.webp":true},
+        growthGallery:{ill:growthRecord(run)},farewellGallery:{ill:endingFarewellRecord(run)}};
+    });
+    const prior={auto:{...good,fund:120},1:{...good,fund:300},2:good,...albums};
+    const latest={auto:{...good,month:21,planMonth:21,fund:947},1:{...good,fund:783}};
+    const broken={...latest,gallery:"bad",cgSeen:[],growthGallery:{ill:[null]},farewellGallery:42};
+    const readAlbums=()=>page.evaluate(()=>({
+      gallery:saves.gallery,cgSeen:saves.cgSeen,
+      growthGallery:saves.growthGallery,farewellGallery:saves.farewellGallery
+    }));
+    await seed(broken,prior);
+    assert.deepEqual(await readAlbums(),albums);
+    assert.deepEqual(await page.evaluate(()=>[saveNotice,state.fund,saves[1].fund,!!saves[2]]),["recovered",947,783,false]);
+    await page.locator("#save-notice button").click();
+    await page.locator('[data-action="cover:album"]').click();
+    await page.locator('button.cg-print:has(img[src="assets/prologue/ring.webp"])').click();
+    await page.locator(".cg-reader .album-back").click();
+    await page.locator('[data-action="album-section:endings"]').click();
+    await page.locator('[data-action="ending-art:ill"]').click();
+    await page.locator('#conversation [data-read="skip"]').click();
+    const finish=page.locator('#conversation [data-read="finish"]');
+    for(let i=0;i<5&&await finish.count();i++)await finish.click();
+    assert.equal(await page.locator(".farewell-bubble p").textContent(),
+      await page.evaluate(()=>endingFarewells.tanaka.mourning[2]));
+    await page.locator(".ending-farewells").press("Enter");
+    assert.match(await page.locator(".growth-roll").innerText(),/£715/);
+    assert.equal(await page.locator(".growth-final-stats dt").count(),7);
+    await page.locator(".growth-end").click();
+    assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem(storageKey))),broken);
+    await page.evaluate(()=>persist());
+    assert.deepEqual(await page.evaluate(()=>[damagedKey,backupKey].map(k=>JSON.parse(localStorage.getItem(k)))),[broken,prior]);
+    await reload();
+    assert.deepEqual(await readAlbums(),albums);
+    assert.deepEqual(await page.evaluate(()=>[saveNotice,state.month,state.fund,saves[1].fund]),["",21,947,783]);
+
+    // Repair matching keys only. Reject damaged backup entries, including a
+    // cast that would fail during playback. Keep older v1 formats readable.
+    const recentYears=[{year:1888,entries:[]}],recentCast={age:12,cast:[]};
+    await seed({...latest,gallery:{ill:null,broke:"새 기록"},cgSeen:{"assets/prologue/ring.webp":5,"assets/prologue/hillside.webp":true},
+      growthGallery:{ill:[{entries:[null]}],broke:recentYears},farewellGallery:{ill:{age:11,cast:[null]},broke:recentCast}},
+      {...prior,gallery:{...albums.gallery,broke:"이전 기록",releaseTitle:"이전 엔딩"},
+        growthGallery:{...albums.growthGallery,broke:albums.growthGallery.ill},
+        farewellGallery:{...albums.farewellGallery,broke:albums.farewellGallery.ill}});
+    assert.deepEqual(await readAlbums(),{gallery:{...albums.gallery,broke:"새 기록"},
+      cgSeen:{...albums.cgSeen,"assets/prologue/hillside.webp":true},growthGallery:{...albums.growthGallery,broke:recentYears},
+      farewellGallery:{...albums.farewellGallery,broke:recentCast}});
+    await seed(broken,{...prior,gallery:{ill:[],broke:"정상"},cgSeen:null,growthGallery:{ill:[null]},
+      farewellGallery:{ill:{age:11,cast:[["tanaka",9]]}}});
+    assert.deepEqual(await page.evaluate(()=>[saveNotice,state.fund,saves.gallery,!!saves.growthGallery?.ill,
+      !!saves.farewellGallery?.ill]),["damaged",947,{broke:"정상"},false,false]);
+
+    // Missing storage is distinct from a deliberately empty book, an empty
+    // album, and a confirmed new run (which keeps manual slots and unlocks).
+    await seed({auto:{events:null}},albums);
+    assert.deepEqual(await readAlbums(),albums);
+    assert.equal(await page.evaluate(()=>!!saves.auto),false);
+    await seed({},prior);
+    assert.deepEqual(await page.evaluate(()=>saves),{});
+    await page.evaluate(()=>localStorage.removeItem(storageKey));
+    await reload();
+    assert.deepEqual(await readAlbums(),albums);
+    assert.deepEqual(await page.evaluate(()=>[state.fund,saveNotice,damagedSave]),[120,"recovered",null]);
+    const empty={gallery:{},cgSeen:{},growthGallery:{},farewellGallery:{}};
+    await seed({...latest,...empty},prior);
+    assert.deepEqual(await readAlbums(),empty);
+    await seed({...latest,...albums},prior);
+    // The first reset write fails. The retry must still replace the old backup.
+    await page.evaluate(()=>{
+      const set=Storage.prototype.setItem;
+      Storage.prototype.setItem=function(k,v){
+        if(k===storageKey){
+          Storage.prototype.setItem=set;
+          throw new DOMException("Full","QuotaExceededError");
+        }
+        return set.call(this,k,v);
+      };
+    });
+    await page.locator(".book-cover [data-action=reset]").click();
+    await page.locator('#picker [data-action="confirm"]').click();
+    assert.deepEqual(await page.evaluate(()=>[storageOk,JSON.parse(localStorage.getItem(storageKey)).auto.fund]),[false,947]);
+    await page.evaluate(()=>{persist();localStorage.removeItem(storageKey);});
+    await reload();
+    assert.deepEqual(await page.evaluate(()=>[state.phase,state.month,state.fund,saves[1].fund]),["contract",1,500,783]);
+    assert.deepEqual(await readAlbums(),albums);
+    console.log("PASS four album repairs, replay, latest slots, quarantine, missing primary and reset",browser.browserType().name());
+
     await seed([null,good]);
     await page.evaluate(()=>{state=initial();state.phase="plan";state.fund=724;persist();});
     await reload();

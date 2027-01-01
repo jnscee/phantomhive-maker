@@ -57,6 +57,7 @@ const storageKey="earl-phantomhive-maker-v1";
 const backupKey=storageKey+"-backup",damagedKey=storageKey+"-damaged";
 let saves={},storageOk=true,state;
 let previousSave=null,damagedSave=null,saveReadFailed=false,saveNotice="";
+let resetBackupPending=false;
 function isSaveObject(value){
   return value!==null&&typeof value==="object"&&!Array.isArray(value);
 }
@@ -64,7 +65,7 @@ function saveMessage(kind){
   const messages={
     temporary:["임시 저장 중입니다. 탭을 닫으면 새 진행이 사라집니다. 저장 공간과 권한을 확인해 주세요.","Changes are only in this tab. Check browser storage and permissions before closing it.","保存できません。このタブを閉じると新しい進行状況が失われます。空き容量と権限をご確認ください。"],
     backup:["이번 진행은 저장했지만 백업을 갱신하지 못했습니다.","Progress saved. The backup could not be updated.","進行状況を保存しましたが、バックアップを更新できませんでした。"],
-    recovered:["손상된 기록을 백업에서 복구했습니다. 이어하기에서 진행 시점을 확인해 주세요.","Restored from backup. Check your progress in Continue.","破損した記録をバックアップから復元しました。進行状況をご確認ください。"],
+    recovered:["백업에서 기록을 복구했습니다. 이어하기와 앨범을 확인해 주세요.","Records restored from backup. Check Continue and the album.","バックアップから記録を復元しました。「つづきから」とアルバムをご確認ください。"],
     damaged:["읽을 수 없는 기록을 제외했습니다. 남은 기록은 이어하기에서 확인해 주세요.","Unreadable records were set aside. Check the remaining saves in Continue.","読み込めない記録を除外しました。残りの記録を「つづきから」でご確認ください。"]
   };
   return messages[kind][gameLanguage==="en"?1:gameLanguage==="ja"?2:0];
@@ -117,29 +118,70 @@ function checkedSlot(raw){
     return run;
   }catch{return null;}
 }
+// Validate the data used by ending replays, including older years without a
+// recap and farewell casts saved before guest tracking was introduced.
+function validCast(cast){
+  return Array.isArray(cast)&&cast.every(pair=>Array.isArray(pair)&&
+    typeof pair[0]==="string"&&Object.hasOwn(endingFarewells,pair[0])&&
+    Number.isInteger(pair[1])&&pair[1]>=0&&pair[1]<endingFarewells[pair[0]].parting.length);
+}
+function validRecap(recap){
+  return isSaveObject(recap)&&Array.isArray(recap.top)&&
+    recap.top.every(row=>Array.isArray(row)&&typeof row[0]==="string"&&Number.isFinite(row[1]))&&
+    Array.isArray(recap.fairs)&&recap.fairs.every(isSaveObject)&&
+    isSaveObject(recap.sales)&&Number.isFinite(recap.sales.revenue)&&
+    (recap.staffRelations==null||validCast(recap.staffRelations))&&
+    (recap.finalStats==null||isSaveObject(recap.finalStats));
+}
+function validGrowthYear(year){
+  return isSaveObject(year)&&(Number.isInteger(year.year)||Array.isArray(year.entries))&&
+    (year.plans==null||Array.isArray(year.plans)&&year.plans.every(name=>typeof name==="string"))&&
+    (year.entries==null||Array.isArray(year.entries)&&year.entries.every(entry=>isSaveObject(entry)&&
+      typeof entry.title==="string"&&Number.isInteger(entry.month)))&&
+    (year.cast==null||Array.isArray(year.cast)&&year.cast.every(id=>typeof id==="string"))&&
+    (year.recap==null||validRecap(year.recap));
+}
+const albumChecks={
+  gallery:title=>typeof title==="string"&&title.trim().length>0,
+  cgSeen:seen=>typeof seen==="boolean",
+  growthGallery:years=>Array.isArray(years)&&years.every(validGrowthYear),
+  farewellGallery:record=>isSaveObject(record)&&Number.isInteger(record.age)&&validCast(record.cast)&&
+    (record.guestsTracked==null||typeof record.guestsTracked==="boolean")
+};
+function parseSaveBook(raw){
+  try{
+    const book=JSON.parse(raw);
+    if(isSaveObject(book))return book;
+    if(Array.isArray(book)){
+      const slots={};
+      for(const key of ["1","2","3"])if(book[key]!=null)slots[key]=book[key];
+      return slots;
+    }
+  }catch{}
+  return null;
+}
 function readSaveBook(){
   if(previewLesson||previewFair||storyDemo)return {};
-  let raw;
-  try{raw=localStorage.getItem(storageKey);}
-  catch{saveReadFailed=true;storageOk=false;showSaveNotice("temporary");return {};}
-  if(raw===null)return {};
-  let book,backup,changed=false,restored=false,skipped=false;
+  let raw,backup,changed=false,restored=false,skipped=false;
   function fallback(){
     if(backup===undefined){
-      try{backup=JSON.parse(localStorage.getItem(backupKey));}catch{backup=null;}
-      if(!isSaveObject(backup))backup=null;
+      try{backup=parseSaveBook(localStorage.getItem(backupKey));}
+      catch{backup=null;saveReadFailed=true;storageOk=false;}
     }
     return backup;
   }
-  try{book=JSON.parse(raw);}catch{book=null;}
-  if(!isSaveObject(book)){
-    changed=true;
-    // Old array-shaped books can still contain valid numbered notebooks.
-    const old=book;
-    restored=!!fallback();
-    book={...backup};
-    if(Array.isArray(old))for(const key of ["1","2","3"])if(old[key]!=null)book[key]=old[key];
+  try{raw=localStorage.getItem(storageKey);}
+  catch{saveReadFailed=true;storageOk=false;showSaveNotice("temporary");return {};}
+  let book=parseSaveBook(raw);
+  // A missing key can mean loss. A present empty book (including a legacy
+  // empty array) is an explicit reset and must not resurrect old records.
+  if(!book){
+    const prior=fallback();
+    book={...prior};
+    restored=Object.keys(book).length>0;
+    changed=raw!==null||restored;
   }
+  const hasRecords=Object.keys(book).length>0;
   for(const key of coverSaveSlots){
     if(book[key]==null)continue;
     const run=checkedSlot(book[key]);
@@ -149,20 +191,42 @@ function readSaveBook(){
     if(prior){book[key]=prior;restored=true;}
     else{delete book[key];skipped=true;}
   }
-  for(const key of ["gallery","cgSeen","growthGallery","farewellGallery"]){
-    if(book[key]!=null&&!isSaveObject(book[key])){delete book[key];skipped=changed=true;}
-  }
-  for(const [key,years] of Object.entries(book.growthGallery||{})){
-    if(!Array.isArray(years)||!years.every(year=>isSaveObject(year)&&
-       (year.entries==null||Array.isArray(year.entries)&&year.entries.every(isSaveObject)))){
-      delete book.growthGallery[key];skipped=changed=true;
+  // A valid map, even {}, owns its key set. Only replace broken values at
+  // the same keys. A lost or malformed section can use the whole prior map.
+  for(const [key,valid] of Object.entries(albumChecks)){
+    if(!hasRecords)break;
+    const current=book[key];
+    const whole=!isSaveObject(current);
+    const source=whole?fallback()?.[key]:current;
+    if(!isSaveObject(source)){
+      if(Object.hasOwn(book,key)){delete book[key];skipped=changed=true;}
+      continue;
     }
+    const entries=[];
+    let invalid=false;
+    for(const [id,value] of Object.entries(source)){
+      if(!whole&&valid(value)){entries.push([id,value]);continue;}
+      const prior=whole?source:fallback()?.[key];
+      if(!isSaveObject(prior)||!Object.hasOwn(prior,id)||!valid(prior[id])){
+        invalid=true;continue;
+      }
+      entries.push([id,prior[id]]);restored=changed=true;
+      if(key==="gallery"&&id==="vowNoTitle"&&!londonEndingRoutes.includes(book.londonCareer)&&
+         londonEndingRoutes.includes(backup.londonCareer))book.londonCareer=backup.londonCareer;
+    }
+    if(whole&&!entries.length){
+      if(Object.hasOwn(book,key)){delete book[key];skipped=changed=true;}
+      continue;
+    }
+    if(invalid)skipped=changed=true;
+    book[key]=Object.fromEntries(entries);
   }
   if(changed){
     // Keep original bytes until they can be quarantined before the first write.
     damagedSave=raw;
     showSaveNotice(restored&&!skipped?"recovered":"damaged");
   }else previousSave=raw;
+  if(saveReadFailed)showSaveNotice("temporary");
   return book;
 }
 let tab="title";
@@ -209,14 +273,23 @@ function writeSaveBook(book){
       if(localStorage.getItem(damagedKey)!==damagedSave)throw new Error("Original not preserved");
       damagedSave=null;
     }
-    if(previousSave!==null&&data!==previousSave){
+    // After starting a new run, a loss of the primary key must not undo
+    // the reset. Replace the old backup only once the new book is durable.
+    if(data==="{}")resetBackupPending=true;
+    if(!resetBackupPending&&previousSave!==null&&data!==previousSave){
       try{localStorage.setItem(backupKey,previousSave);}catch{backupOk=false;}
     }
     localStorage.setItem(storageKey,data);
     if(localStorage.getItem(storageKey)!==data)throw new Error("Save verification failed");
-    if(previousSave===null){
-      try{if(localStorage.getItem(backupKey)===null)localStorage.setItem(backupKey,data);}
-      catch{backupOk=false;}
+    if(resetBackupPending||previousSave===null){
+      try{
+        if(resetBackupPending||localStorage.getItem(backupKey)===null)localStorage.setItem(backupKey,data);
+        resetBackupPending=false;
+      }catch{
+        backupOk=false;
+        // Never leave a pre-reset run as the fallback for a confirmed reset.
+        if(resetBackupPending)try{localStorage.removeItem(backupKey);}catch{}
+      }
     }
     previousSave=data;
     storageOk=true;
@@ -2312,6 +2385,7 @@ function handleAction(key,rect,confirmed=false){
   if(action==="reset"){
     if(tab!=="title"){utilityOrigin=null;tab="title";render(true);return;}
     if(saves.auto?.v===1&&!confirmed){askConfirmation(key,"새 회차","현재 진행이 초기화됩니다.<br>수동 저장은 유지됩니다.","새 회차 시작",rect);return;}
+    resetBackupPending=true;
     utilityOrigin=null;state=initial();state.weather=rollSeasonWeather(state.month);selectedSlot=0;editingVisit=false;lessonPage=0;tab="plan";message="새 회차 시작";
   }else if(action==="store"){
     if(saves[id]&&!confirmed){askConfirmation(key,"슬롯 "+id+" 저장","기존 슬롯의 저장 내용을 교체합니다.","덮어쓰기",rect);return;}
